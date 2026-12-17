@@ -428,28 +428,8 @@
       return;
     }
     apiKey = k;
-    startBtn.disabled = true;
-    startBtn.textContent = "Check ho raha hai…";
-    history = [{ role:"user", parts:[{ text:"Namaste" }] }];
-    callGemini(MODELS[0]).then(function(r){
-      if(r.ok || r.status===404){
-        startChat();
-      } else if(r.status===429){
-        startChat("Key sahi hai, lekin free limit abhi full hai — thodi der baad jawab milega.");
-      } else {
-        apiKey = "";
-        var msg = (r.data.error && r.data.error.message) || ("Error " + r.status);
-        keyErr.textContent = "Key accept nahi hui: " + msg + " — AI Studio se nayi key copy karke phir dalo.";
-        keyErr.classList.add("show");
-      }
-    }).catch(function(){
-      apiKey = "";
-      keyErr.textContent = "Internet se connect nahi ho paya. Connection check karke phir try karo.";
-      keyErr.classList.add("show");
-    }).then(function(){
-      startBtn.disabled = false;
-      startBtn.textContent = "AI Chalu Karo";
-    });
+    startChat();
+  });
   });
 
   function startChat(warn){
