@@ -315,9 +315,25 @@
     });
   }
 
+  function discoverModels(){
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+      headers:{ "x-goog-api-key": apiKey }
+    }).then(function(res){ return res.json(); }).then(function(data){
+      var names = (data.models||[]).filter(function(m){
+        return (m.supportedGenerationMethods||[]).indexOf("generateContent")>=0;
+      }).map(function(m){ return m.name.replace("models/",""); });
+      var flash = names.filter(function(n){ return n.indexOf("flash")>=0; });
+      if(flash.length) MODELS = flash.concat(names);
+      else if(names.length) MODELS = names;
+    }).catch(function(){});
+  }
+
   function askAI(){
     busy = true;
     typing.classList.add("show"); scrollDown();
+    return discoverModels().then(function(){ return askAIInner(); });
+  }
+  function askAIInner(){
     var tryModel = function(idx){
       return callGemini(MODELS[idx]).then(function(r){
         if(r.ok){
