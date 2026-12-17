@@ -46,13 +46,13 @@ while True:
             elif text == "/stats" and is_admin:
                 reply(chat_id, f"Users: {len(users)}")
             elif text in ("/start", "hi", "hello", "namaste"):
-                reply(chat_id, "Namaste! Main GOALKING bot hoon.\n/website - website ka link\n/help - madad")
+                reply(chat_id, "Namaste! Main GOALKING bot hoon.\nOwner: Aniket (@GOALKINGX_OFC)\n/website - website ka link\n/help - madad")
             elif text == "/website":
                 reply(chat_id, "Website:\nhttps://muse.ai/s/goalkingx-key-if6zqsg34xkxa/fxVlkIEiWQPqmnAwotpaL_-8HSusCCO3oDdTHhYIs5A")
             elif text == "/help":
-                reply(chat_id, "Madad:\n/website - website ka link\n/start - shuruaat")
+                reply(chat_id, "Madad ke liye owner se baat karo:\nAniket (@GOALKINGX_OFC)\n\n/website - website ka link\n/start - shuruaat")
             else:
-                reply(chat_id, "Madad ke liye /help likho.")
+                reply(chat_id, "Madad ke liye owner Aniket (@GOALKINGX_OFC) ko message karo, ya /help likho.")
     except Exception as e:
         print("Error:", e)
         time.sleep(5)
