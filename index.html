@@ -428,6 +428,7 @@
       return;
     }
     apiKey = k;
+    try{ localStorage.setItem("meri_ai_key", k); }catch(e){}
     startChat();
   });
   });
@@ -450,7 +451,7 @@
     input.focus();
   }
 
-  resetBtn.addEventListener("click", function(){
+  resetBtn.addEventListener("click", function(){ try{ localStorage.removeItem("meri_ai_key"); }catch(e){}
     apiKey = ""; history = [];
     if("speechSynthesis" in window) window.speechSynthesis.cancel();
     stopListening();
@@ -556,6 +557,10 @@
       try{ recog.start(); }catch(e){ stopListening(); }
     });
   }
+  try{
+    var savedKey = localStorage.getItem("meri_ai_key");
+    if(savedKey){ apiKey = savedKey; startChat(); }
+  }catch(e){}
 })();
 </script>
 </body>
