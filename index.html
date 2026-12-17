@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Meri AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef3f1; --panel:#ffffff; --ink:#12211c; --muted:#5c6f68;
+    --line:#d8e2dd; --accent:#0c7a5c; --accent-ink:#ffffff;
+    --accent-soft:#dcf0e8; --amber:#e8a13a; --user:#0c7a5c; --user-ink:#fff;
+    --ai:#ffffff; --danger:#b3372e; --danger-soft:#fbe9e7;
+    --shadow:0 10px 30px rgba(18,60,45,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b1411; --panel:#14201b; --ink:#e8f2ed; --muted:#9db4aa;
+      --line:#24352e; --accent:#2fbf94; --accent-ink:#06231a;
+      --accent-soft:#173a2e; --amber:#f0b45c; --user:#145c46; --user-ink:#eafff6;
+      --ai:#182620; --danger:#ff9a8f; --danger-soft:#3a1f1c;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif;
+    display:flex; flex-direction:column;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  /* ---------- top status strip ---------- */
+  .strip{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 16px 10px; max-width:860px; width:100%; margin:0 auto;
+  }
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--amber);flex:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 22%,transparent)}
+  .dot.on{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .strip .status{font-weight:700;font-size:15px}
+  .strip .sub{color:var(--muted);font-size:13px}
+  .strip .spacer{flex:1}
+  .ghost{
+    min-height:40px;padding:8px 14px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font-weight:600;font-size:14px;
+  }
+  .ghost[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+
+  /* ---------- setup card ---------- */
+  .wrap{flex:1;overflow-y:auto;width:100%}
+  .col{max-width:860px;margin:0 auto;padding:6px 16px 20px}
+  .setup{
+    background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:20px;margin-top:6px;
+  }
+  .setup h1{font-size:26px;line-height:1.2;margin:0 0 8px;font-weight:800;letter-spacing:-.02em}
+  .setup h1 .hl{color:var(--accent)}
+  .setup p{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.55}
+  .bigsteps{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:10px}
+  .bigsteps li{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--accent-soft);border-radius:14px;padding:14px 16px;
+    font-size:17px;line-height:1.45;font-weight:600;
+  }
+  .bigsteps .num{
+    flex:none;width:34px;height:34px;border-radius:50%;
+    background:var(--accent);color:var(--accent-ink);
+    font-weight:800;font-size:17px;display:grid;place-items:center;
+  }
+  .bigsteps small{display:block;font-weight:500;color:var(--muted);font-size:14px;margin-top:2px}
+  .keylabel{
+    display:flex;align-items:center;gap:8px;
+    font-size:18px;font-weight:800;margin:0 0 10px;
+  }
+  .keylabel .arrow{
+    display:inline-grid;place-items:center;width:30px;height:30px;flex:none;
+    border-radius:50%;background:var(--amber);color:#3a2703;font-size:18px;font-weight:800;
+    animation:nudge 1.6s ease-in-out infinite;
+  }
+  @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+  @media (prefers-reduced-motion:reduce){.keylabel .arrow{animation:none}}
+  .keyrow{display:flex;flex-direction:column;gap:12px}
+  .keyrow input{
+    width:100%;min-height:64px;border-radius:14px;
+    border:2.5px solid var(--accent);background:var(--bg);color:var(--ink);
+    padding:14px 16px;font-family:"JetBrains Mono",monospace;font-size:15px;
+  }
+  .keyrow input::placeholder{font-family:"Outfit",system-ui,sans-serif;font-size:16px;color:var(--muted)}
+  .pastebtn{
+    min-height:54px;padding:12px 20px;border-radius:14px;
+    border:2px solid var(--accent);background:var(--panel);color:var(--accent);
+    font-weight:800;font-size:17px;
+  }
+  .keyok{
+    display:none;padding:12px 14px;border-radius:12px;
+    background:var(--accent-soft);color:var(--ink);
+    font-size:16px;font-weight:700;line-height:1.45;
+  }
+  .keyok.show{display:block}
+  .primary{
+    width:100%;min-height:62px;padding:14px 22px;border:none;border-radius:14px;
+    background:var(--accent);color:var(--accent-ink);
+    font-weight:800;font-size:19px;
+  }
+  .nokey{margin:16px 0 0;font-size:15px;color:var(--muted);line-height:1.55}
+  .nokey a{color:var(--accent);font-weight:800}
+  .primary:disabled{opacity:.55;cursor:wait}
+  .note{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .err{
+    display:none;margin-top:14px;padding:12px 14px;border-radius:12px;
+    background:var(--danger-soft);color:var(--danger);font-size:14px;line-height:1.5;font-weight:600;
+  }
+  .err.show{display:block}
+
+  /* ---------- chat ---------- */
+  .chat{display:none;flex-direction:column;gap:12px;padding-top:8px}
+  .chat.show{display:flex}
+  .msg{max-width:86%;padding:12px 15px;border-radius:18px;font-size:16px;line-height:1.55;word-wrap:break-word;white-space:normal}
+  .msg.ai{background:var(--ai);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+  .msg.me{background:var(--user);color:var(--user-ink);border-bottom-right-radius:6px;align-self:flex-end}
+  .msg .who{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.65;margin-bottom:4px}
+  .msg code{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 6px;border-radius:6px}
+  .typing{display:none;width:fit-content;margin-top:12px;background:var(--ai);border:1px solid var(--line);border-radius:18px;border-bottom-left-radius:6px;padding:14px 16px;gap:5px}
+  .typing.show{display:flex}
+  .typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:b 1.1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.typing span{animation:none}}
+
+  .chips{display:none;gap:8px;flex-wrap:wrap;padding:12px 16px 0;max-width:860px;width:100%;margin:0 auto}
+  .chips.show{display:flex}
+  .chip{
+    min-height:40px;padding:8px 14px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    font-size:14px;font-weight:600;
+  }
+
+  /* ---------- composer ---------- */
+  .composer{
+    width:100%;max-width:860px;margin:0 auto;
+    padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:none;gap:10px;align-items:flex-end;
+  }
+  .composer.show{display:flex}
+  .composer textarea{
+    flex:1;min-height:52px;max-height:140px;resize:none;
+    border-radius:16px;border:1.5px solid var(--line);
+    background:var(--panel);color:var(--ink);
+    padding:14px 15px;font-size:16px;line-height:1.4;
+  }
+  .round{
+    width:52px;height:52px;flex:none;border-radius:50%;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);display:grid;place-items:center;
+  }
+  .round svg{width:23px;height:23px}
+  .round.send{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .round.listening{background:var(--danger-soft);border-color:var(--danger);color:var(--danger);animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--danger) 35%,transparent)}50%{box-shadow:0 0 0 9px transparent}}
+  @media (prefers-reduced-motion:reduce){.round.listening{animation:none}}
+  .hint{display:none;text-align:center;color:var(--muted);font-size:13px;padding:0 16px 4px}
+  .hint.show{display:block}
+  @media (max-width:480px){
+    .setup h1{font-size:23px}
+    .msg{max-width:92%}
+    .strip .sub{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="strip">
+  <span class="dot" id="dot" aria-hidden="true"></span>
+  <div>
+    <div class="status" id="statusText">AI band hai</div>
+    <div class="sub" id="statusSub">Neeche box me key paste karo</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="ghost" id="voiceToggle" aria-pressed="false" title="Jawab awaz me sunao">Awaz: Band</button>
+  <button class="ghost" id="resetBtn" hidden>Key badlo</button>
+</div>
+
+<div class="wrap" id="scroller">
+  <div class="col">
+
+    <section class="setup" id="setup">
+      <h1>Aniket, sirf <span class="hl">2 kaam</span> karo.</h1>
+      <p>Tumhari free Gemini key ban gayi hai. Ab use is page me dalna hai, bas. Uske baad tumhari AI tumse baat karegi — likhkar bhi, bolkar bhi.</p>
+      <ol class="bigsteps">
+        <li><span class="num">1</span><span>Neeche bade box me apni key paste karo.<small>Pehle AI Studio wale page par <strong>Copy key</strong> dabana, phir yahan aana.</small></span></li>
+        <li><span class="num">2</span><span>Hara wala <strong>AI Chalu Karo</strong> button dabao.<small>Bas, AI chalu ho jayegi.</small></span></li>
+      </ol>
+      <form class="keyrow" id="keyForm">
+        <label class="keylabel" for="keyInput"><span class="arrow" aria-hidden="true">↓</span> Yahan key paste karo</label>
+        <input id="keyInput" type="password" autocomplete="off" spellcheck="false"
+               placeholder="Is box ko dabakar rakho, phir Paste dabao" aria-label="Gemini API key yahan paste karo">
+        <button class="pastebtn" id="pasteBtn" type="button">Copy ki hui key yahan paste karo</button>
+        <div class="keyok" id="keyOk" role="status">Key aa gayi! Ab neeche hara button dabao.</div>
+        <button class="primary" id="startBtn" type="submit">AI Chalu Karo</button>
+      </form>
+      <div class="err" id="keyErr" role="alert"></div>
+      <p class="nokey">Key abhi tak nahi banayi? <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Yahan dabakar free key banao</a>, wahan <strong>Create API key</strong> phir <strong>Copy key</strong> dabana, phir is page par wapas aakar upar wale box me paste karna.</p>
+      <p class="note">Key sirf is page ke khule rehne tak rehti hai — page band karne par mit jati hai, kahin save nahi hoti. Key kisi ko mat bhejna, GitHub par bhi mat dalna.</p>
+    </section>
+
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="typing" id="typing" aria-label="AI soch rahi hai"><span></span><span></span><span></span></div>
+
+  </div>
+</div>
+
+<div class="chips" id="chips">
+  <button class="chip" type="button">Namaste, tum kaun ho?</button>
+  <button class="chip" type="button">Aaj ka din kaisa rahega, kuch achha batao</button>
+  <button class="chip" type="button">Mujhe ek chhoti si kahani sunao</button>
+  <button class="chip" type="button">English seekhne ka asan tareeka batao</button>
+</div>
+
+<p class="hint" id="micHint">Mic dabao aur bolo — bolna band karte hi AI jawab degi.</p>
+
+<form class="composer" id="composer">
+  <button class="round" id="micBtn" type="button" aria-label="Bolkar baat karo" title="Bolkar baat karo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+  </button>
+  <textarea id="input" rows="1" placeholder="Apni AI se kuch bhi puchho…" aria-label="Message likho"></textarea>
+  <button class="round send" id="sendBtn" type="submit" aria-label="Bhejo" title="Bhejo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+  </button>
+</form>
+
+<script>
+(function(){
+  "use strict";
+  var MODELS = ["gemini-2.5-flash","gemini-2.0-flash","gemini-1.5-flash"];
+  var apiKey = "";
+  var model = MODELS[0];
+  var history = [];           // {role:"user"|"model", parts:[{text}]}
+  var busy = false;
+  var speakReplies = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var dot=$("dot"), statusText=$("statusText"), statusSub=$("statusSub"),
+      setup=$("setup"), chat=$("chat"), typing=$("typing"), scroller=$("scroller"),
+      chips=$("chips"), composer=$("composer"), input=$("input"),
+      keyForm=$("keyForm"), keyInput=$("keyInput"), startBtn=$("startBtn"),
+      keyErr=$("keyErr"), pasteBtn=$("pasteBtn"), keyOk=$("keyOk"),
+      resetBtn=$("resetBtn"), voiceToggle=$("voiceToggle"),
+      micBtn=$("micBtn"), micHint=$("micHint");
+
+  var SYSTEM = "Tum 'Meri AI' ho — Aniket ki apni personal AI, jo usne khud banayi hai. " +
+    "Aniket Roman Hindi me baat karta hai, isliye tum bhi hamesha Roman Hindi (Hindi shabd English aksharon me) me jawab do, " +
+    "jab tak wo khud kisi aur bhasha me na bole. Dost ki tarah baat karo — simple, saaf aur kaam ki baat. " +
+    "Jawab aam taur par chhota rakho (2-5 line), jab wo detail mange tab lamba batao. " +
+    "Uska naam Aniket hai. Tum uski madad padhai, kaam, roz ki baaton aur sawalon me karti ho.";
+
+  function scrollDown(){ scroller.scrollTop = scroller.scrollHeight; }
+
+  function esc(s){
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function render(text){
+    var h = esc(text);
+    h = h.replace(/`([^`]+)`/g,"<code>$1</code>");
+    h = h.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+    h = h.replace(/\n/g,"<br>");
+    return h;
+  }
+  function addMsg(who, text){
+    var d = document.createElement("div");
+    d.className = "msg " + (who === "me" ? "me" : "ai");
+    d.innerHTML = '<div class="who">' + (who === "me" ? "Aniket" : "Meri AI") + "</div>" + render(text);
+    chat.appendChild(d);
+    scrollDown();
+    return d;
+  }
+
+  function speak(text){
+    if(!speakReplies || !("speechSynthesis" in window)) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text.replace(/[*`#]/g,""));
+      u.lang = "hi-IN"; u.rate = 1;
+      var voices = window.speechSynthesis.getVoices();
+      for(var i=0;i<voices.length;i++){
+        if(voices[i].lang && voices[i].lang.toLowerCase().indexOf("hi")===0){ u.voice = voices[i]; break; }
+      }
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- Gemini call ---------- */
+  function callGemini(modelName){
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+              encodeURIComponent(modelName) + ":generateContent";
+    return fetch(url, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction:{ parts:[{ text: SYSTEM }] },
+        contents: history,
+        generationConfig:{ temperature:0.8, maxOutputTokens:1024 }
+      })
+    }).then(function(res){
+      return res.json().catch(function(){ return {}; }).then(function(data){
+        return { ok: res.ok, status: res.status, data: data };
+      });
+    });
+  }
+
+  function askAI(){
+    busy = true;
+    typing.classList.add("show"); scrollDown();
+    var tryModel = function(idx){
+      return callGemini(MODELS[idx]).then(function(r){
+        if(r.ok){
+          model = MODELS[idx];
+          var parts = (((r.data.candidates||[])[0]||{}).content||{}).parts || [];
+          var text = parts.map(function(p){ return p.text||""; }).join("").trim();
+          return text || "Kuch samajh nahi aaya, ek baar phir bolo.";
+        }
+        if((r.status===404 || r.status===400) && idx < MODELS.length-1){
+          return tryModel(idx+1);
+        }
+        var msg = (r.data.error && r.data.error.message) || "";
+        if(r.status===400 || r.status===401 || r.status===403){
+          throw new Error("Key kaam nahi kar rahi. Upar 'Key badlo' dabakar sahi key phir se dalo. (" + msg + ")");
+        }
+        if(r.status===429){
+          throw new Error("Free limit abhi khatm ho gayi hai. Thodi der ruk kar phir try karo.");
+        }
+        throw new Error("Kuch gadbad ho gayi (" + r.status + "). Internet check karke phir try karo.");
+      });
+    };
+    tryModel(0).then(function(text){
+      history.push({ role:"model", parts:[{ text:text }] });
+      addMsg("ai", text);
+      speak(text);
+    }).catch(function(err){
+      addMsg("ai", err.message || "Internet nahi chal raha lagta hai. Connection check karke phir bhejo.");
+    }).then(function(){
+      busy = false;
+      typing.classList.remove("show");
+      scrollDown();
+    });
+  }
+
+  function send(text){
+    text = (text||"").trim();
+    if(!text || busy) return;
+    if(!apiKey){
+      keyErr.textContent = "Pehle upar bade box me apni key paste karo, phir hara button dabao.";
+      keyErr.classList.add("show");
+      keyInput.focus();
+      return;
+    }
+    addMsg("me", text);
+    history.push({ role:"user", parts:[{ text:text }] });
+    if(history.length > 40) history = history.slice(history.length-40);
+    askAI();
+  }
+
+  /* ---------- key setup ---------- */
+  function checkKeyBox(){
+    if(keyInput.value.trim().length >= 20){
+      keyOk.classList.add("show");
+      keyErr.classList.remove("show");
+    } else {
+      keyOk.classList.remove("show");
+    }
+  }
+  keyInput.addEventListener("input", checkKeyBox);
+  pasteBtn.addEventListener("click", function(){
+    function manualPaste(){
+      keyInput.focus();
+      keyErr.textContent = "Box khul gaya hai. Ab box ko dabakar rakho, 'Paste' wala option aayega — use dabao, key aa jayegi.";
+      keyErr.classList.add("show");
+    }
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){
+        t = (t || "").trim();
+        if(t.length >= 20){
+          keyInput.value = t;
+          checkKeyBox();
+          startBtn.focus();
+        } else {
+          keyErr.textContent = "Copy ki hui key nahi mili. Pehle AI Studio wale page par 'Copy key' dabao, phir yahan aakar ye button dabao.";
+          keyErr.classList.add("show");
+        }
+      }).catch(manualPaste);
+    } else {
+      manualPaste();
+    }
+  });
+  keyForm.addEventListener("submit", function(e){
+    e.preventDefault();
+    var k = keyInput.value.trim();
+    keyErr.classList.remove("show");
+    if(k.length < 20){
+      keyErr.textContent = "Key paste nahi hui hai. Pehle AI Studio me 'Copy key' dabao, phir yahan 'Copy ki hui key yahan paste karo' wala button dabao.";
+      keyErr.classList.add("show");
+      return;
+    }
+    apiKey = k;
+    startBtn.disabled = true;
+    startBtn.textContent = "Check ho raha hai…";
+    history = [{ role:"user", parts:[{ text:"Namaste" }] }];
+    callGemini(MODELS[0]).then(function(r){
+      if(r.ok || r.status===404){
+        startChat();
+      } else if(r.status===429){
+        startChat("Key sahi hai, lekin free limit abhi full hai — thodi der baad jawab milega.");
+      } else {
+        apiKey = "";
+        var msg = (r.data.error && r.data.error.message) || ("Error " + r.status);
+        keyErr.textContent = "Key accept nahi hui: " + msg + " — AI Studio se nayi key copy karke phir dalo.";
+        keyErr.classList.add("show");
+      }
+    }).catch(function(){
+      apiKey = "";
+      keyErr.textContent = "Internet se connect nahi ho paya. Connection check karke phir try karo.";
+      keyErr.classList.add("show");
+    }).then(function(){
+      startBtn.disabled = false;
+      startBtn.textContent = "AI Chalu Karo";
+    });
+  });
+
+  function startChat(warn){
+    history = [];
+    setup.style.display = "none";
+    chat.classList.add("show");
+    chips.classList.add("show");
+    composer.classList.add("show");
+    micHint.classList.add("show");
+    resetBtn.hidden = false;
+    dot.classList.add("on");
+    statusText.textContent = "AI chalu hai";
+    statusSub.textContent = "Bolo ya likho — main sun rahi hoon";
+    var hello = "Namaste Aniket! Main tumhari apni AI hoon, ab chalu ho gayi hoon. " +
+                "Neeche likhkar ya mic dabakar bolkar kuch bhi puchho.";
+    if(warn) hello = warn + "\n\n" + hello;
+    addMsg("ai", hello);
+    input.focus();
+  }
+
+  resetBtn.addEventListener("click", function(){
+    apiKey = ""; history = [];
+    if("speechSynthesis" in window) window.speechSynthesis.cancel();
+    stopListening();
+    chat.innerHTML = "";
+    chat.classList.remove("show");
+    chips.classList.remove("show");
+    composer.classList.remove("show");
+    micHint.classList.remove("show");
+    setup.style.display = "";
+    resetBtn.hidden = true;
+    dot.classList.remove("on");
+    statusText.textContent = "AI band hai";
+    statusSub.textContent = "Neeche box me key paste karo";
+    keyInput.value = "";
+    keyOk.classList.remove("show");
+    keyErr.classList.remove("show");
+    keyInput.focus();
+  });
+
+  /* ---------- composer ---------- */
+  composer.addEventListener("submit", function(e){
+    e.preventDefault();
+    var t = input.value;
+    input.value = ""; input.style.height = "auto";
+    send(t);
+  });
+  input.addEventListener("keydown", function(e){
+    if(e.key === "Enter" && !e.shiftKey){
+      e.preventDefault();
+      composer.dispatchEvent(new Event("submit", { cancelable:true }));
+    }
+  });
+  input.addEventListener("input", function(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 140) + "px";
+  });
+  chips.addEventListener("click", function(e){
+    var b = e.target.closest(".chip");
+    if(b) send(b.textContent);
+  });
+
+  /* ---------- voice out toggle ---------- */
+  voiceToggle.addEventListener("click", function(){
+    speakReplies = !speakReplies;
+    voiceToggle.setAttribute("aria-pressed", speakReplies ? "true" : "false");
+    voiceToggle.textContent = speakReplies ? "Awaz: Chalu" : "Awaz: Band";
+    if(!speakReplies && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if(speakReplies) speak("Thik hai Aniket, ab main jawab bolkar bhi sunaungi.");
+  });
+
+  /* ---------- voice in ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null, listening = false;
+  function stopListening(){
+    if(recog){ try{ recog.stop(); }catch(e){} }
+    listening = false;
+    micBtn.classList.remove("listening");
+    micBtn.setAttribute("aria-label","Bolkar baat karo");
+  }
+  if(!SR){
+    micBtn.addEventListener("click", function(){
+      addMsg("ai","Is browser me bolkar baat karne ki suvidha nahi hai. Chrome me ye page kholo, wahan mic chalega. Tab tak likhkar baat karo.");
+    });
+  } else {
+    micBtn.addEventListener("click", function(){
+      if(listening){ stopListening(); return; }
+      recog = new SR();
+      recog.lang = "hi-IN";
+      recog.interimResults = true;
+      recog.continuous = false;
+      var finalText = "";
+      recog.onstart = function(){
+        listening = true;
+        micBtn.classList.add("listening");
+        micBtn.setAttribute("aria-label","Sunna band karo");
+        input.placeholder = "Sun rahi hoon… bolo";
+      };
+      recog.onresult = function(ev){
+        var interim = "";
+        for(var i=ev.resultIndex;i<ev.results.length;i++){
+          if(ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+          else interim += ev.results[i][0].transcript;
+        }
+        input.value = (finalText + interim).trim();
+      };
+      recog.onerror = function(ev){
+        stopListening();
+        input.placeholder = "Apni AI se kuch bhi puchho…";
+        if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+          addMsg("ai","Mic ki permission nahi mili. Browser me mic Allow karo, phir mic wala button dabao.");
+        }
+      };
+      recog.onend = function(){
+        var wasListening = listening;
+        stopListening();
+        input.placeholder = "Apni AI se kuch bhi puchho…";
+        var t = input.value.trim();
+        if(wasListening && t){
+          input.value = "";
+          send(t);
+        }
+      };
+      try{ recog.start(); }catch(e){ stopListening(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>
