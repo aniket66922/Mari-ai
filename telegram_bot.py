@@ -3,7 +3,7 @@
 import os, json, time, urllib.request, random, string
 
 TOKEN = os.environ["BOT_TOKEN"]
-ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))  # sirf admin ki Telegram ID
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "8972441131"))  # sirf admin ki Telegram ID
 API = f"https://api.telegram.org/bot{TOKEN}"
 
 users = set()
