@@ -15,6 +15,13 @@ def call(method, payload=None):
     with urllib.request.urlopen(req, timeout=35) as r:
         return json.loads(r.read())
 
+def send(chat_id, text, kb=None):
+    payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML",
+               "disable_web_page_preview": True}
+    if kb:
+        payload["reply_markup"] = {"inline_keyboard": kb}
+    call("sendMessage", payload)
+
 def main_menu(chat_id):
     call("sendMessage", {
         "chat_id": chat_id,
