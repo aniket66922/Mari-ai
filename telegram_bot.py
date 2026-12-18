@@ -7,6 +7,7 @@ API = f"https://api.telegram.org/bot{TOKEN}"
 
 content = {"phone": "Abhi kuch nahi hai.", "pc": "Abhi kuch nahi hai."}
 stock = {"phone": 0, "pc": 0}
+waiting = {}
 
 def call(method, payload=None):
     data = json.dumps(payload).encode() if payload else None
@@ -81,12 +82,22 @@ while True:
                         })
                 elif data == "back":
                     main_menu(chat_id)
+                elif data in ("add_phone", "add_pc"):
+                    waiting[cq["from"]["id"]] = data
+                    call("sendMessage", {"chat_id": chat_id, "text": "Link bhejo, stock apne aap badh jayega."})
                 continue
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
             user_id = (msg.get("from") or {}).get("id")
             raw = (msg.get("text") or "").strip()
             if not chat_id:
+                continue
+            if user_id == ADMIN_ID and waiting.get(user_id) and raw:
+                key = "phone" if waiting[user_id] == "add_phone" else "pc"
+                content[key] = raw
+                stock[key] += 1
+                del waiting[user_id]
+                call("sendMessage", {"chat_id": chat_id, "text": f"Jud gaya. Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
                 continue
             if user_id == ADMIN_ID and msg.get("document"):
                 try:
