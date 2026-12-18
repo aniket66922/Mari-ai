@@ -88,6 +88,34 @@ while True:
             raw = (msg.get("text") or "").strip()
             if not chat_id:
                 continue
+            if user_id == ADMIN_ID and msg.get("document"):
+                try:
+                    fid = msg["document"]["file_id"]
+                    info = call("getFile", {"file_id": fid})
+                    path = info["result"]["file_path"]
+                    with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{path}", timeout=30) as r:
+                        text_file = r.read().decode("utf-8", "ignore")
+                    import re
+                    found = {"phone": [], "pc": []}
+                    for line in text_file.splitlines():
+                        low = line.lower()
+                        links = re.findall(r"https?://\S+", line)
+                        if not links:
+                            continue
+                        if "phone" in low or "mobile" in low:
+                            found["phone"].extend(links)
+                        elif "pc" in low or "computer" in low or "desktop" in low:
+                            found["pc"].extend(links)
+                    for k in ("phone", "pc"):
+                        if found[k]:
+                            content[k] = found[k][0]
+                            stock[k] += len(found[k])
+                    call("sendMessage", {"chat_id": chat_id, "text":
+                        f"File padh li. Phone links: {len(found['phone'])}, PC links: {len(found['pc'])}\n"
+                        f"Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
+                except Exception as e:
+                    call("sendMessage", {"chat_id": chat_id, "text": "File padh nahi paya, .txt file bhejo."})
+                continue
             if user_id == ADMIN_ID and raw.lower().startswith("/addphone "):
                 content["phone"] = raw.split(maxsplit=1)[1]
                 call("sendMessage", {"chat_id": chat_id, "text": "Phone wala dal gaya."})
