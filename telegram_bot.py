@@ -27,10 +27,10 @@ def send(chat_id, text, kb=None):
 def main_menu(chat_id):
     call("sendMessage", {
         "chat_id": chat_id,
-        "text": "Namaste!",
+        "text": "👋 Namaste!\n━━━━━━━━━━━━",
         "reply_markup": {"inline_keyboard": [
-            [{"text": "Generate", "callback_data": "generate"}],
-            [{"text": "GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}]
+            [{"text": "⚡ Generate", "callback_data": "generate"}],
+            [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}]
         ]}
     })
 
@@ -52,10 +52,10 @@ while True:
                         "chat_id": chat_id,
                         "text": f"Select karo: Phone ya PC?\nStock - Phone: {stock['phone']} | PC: {stock['pc']}",
                         "reply_markup": {"inline_keyboard": [[
-                            btn("Phone", "phone"),
-                            btn("PC", "pc")
+                            btn("📱 Phone", "phone"),
+                            btn("💻 PC", "pc")
                         ], [
-                            {"text": "Back", "callback_data": "back"}
+                            {"text": "⬅️ Back", "callback_data": "back"}
                         ]]}
                     })
                 elif data in ("phone", "pc"):
@@ -64,15 +64,15 @@ while True:
                             "chat_id": chat_id,
                             "text": "Stock khatam hai.",
                             "reply_markup": {"inline_keyboard": [[
-                                {"text": "Back", "callback_data": "back"}
+                                {"text": "⬅️ Back", "callback_data": "back"}
                             ]]}
                         })
                     else:
                         stock[data] -= 1
                         v = content[data].strip()
-                        kb = [[{"text": "Back", "callback_data": "back"}]]
+                        kb = [[{"text": "⬅️ Back", "callback_data": "back"}]]
                         if v.startswith("http://") or v.startswith("https://"):
-                            kb.insert(0, [{"text": "Open", "url": v}])
+                            kb.insert(0, [{"text": "🔗 Open", "url": v}])
                             text = f"Stock bacha: {stock[data]}"
                         else:
                             text = v + f"\nStock bacha: {stock[data]}"
