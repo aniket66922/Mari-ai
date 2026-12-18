@@ -1,8 +1,11 @@
 # GOALKING Telegram Bot
-import os, json, time, urllib.request, random, string
+import os, json, time, urllib.request
 
 TOKEN = os.environ["BOT_TOKEN"]
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "8972441131"))
 API = f"https://api.telegram.org/bot{TOKEN}"
+
+content = {"phone": "Abhi kuch nahi hai.", "pc": "Abhi kuch nahi hai."}
 
 def call(method, payload=None):
     data = json.dumps(payload).encode() if payload else None
@@ -10,10 +13,6 @@ def call(method, payload=None):
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=35) as r:
         return json.loads(r.read())
-
-def make_key():
-    body = "-".join("".join(random.choices(string.ascii_uppercase + string.digits, k=4)) for _ in range(4))
-    return f"GKX-{body}"
 
 def main_menu(chat_id):
     call("sendMessage", {
@@ -50,7 +49,7 @@ while True:
                 elif data in ("phone", "pc"):
                     call("sendMessage", {
                         "chat_id": chat_id,
-                        "text": f"{data.upper()} ke liye tumhari key:\n{make_key()}",
+                        "text": content[data],
                         "reply_markup": {"inline_keyboard": [[
                             {"text": "Back", "callback_data": "back"}
                         ]]}
@@ -60,7 +59,20 @@ while True:
                 continue
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
-            if chat_id:
+            user_id = (msg.get("from") or {}).get("id")
+            raw = (msg.get("text") or "").strip()
+            if not chat_id:
+                continue
+            if user_id == ADMIN_ID and raw.lower().startswith("/addphone "):
+                content["phone"] = raw.split(maxsplit=1)[1]
+                call("sendMessage", {"chat_id": chat_id, "text": "Phone wala dal gaya."})
+            elif user_id == ADMIN_ID and raw.lower().startswith("/addpc "):
+                content["pc"] = raw.split(maxsplit=1)[1]
+                call("sendMessage", {"chat_id": chat_id, "text": "PC wala dal gaya."})
+            elif user_id == ADMIN_ID and raw.lower() == "/admin":
+                call("sendMessage", {"chat_id": chat_id, "text":
+                    "Admin Panel\n/addphone jo dena hai - Phone par ye milega\n/addpc jo dena hai - PC par ye milega"})
+            else:
                 main_menu(chat_id)
     except Exception as e:
         print("Error:", e)
