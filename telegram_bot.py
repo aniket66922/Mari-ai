@@ -22,7 +22,7 @@ while True:
             if chat_id:
                 call("sendMessage", {
                     "chat_id": chat_id,
-                    "text": "Namaste! Owner: Aniket",
+                    "text": "Namaste!",
                     "reply_markup": {"inline_keyboard": [[
                         {"text": "GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}
                     ]]}
