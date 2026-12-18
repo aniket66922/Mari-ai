@@ -27,7 +27,7 @@ def send(chat_id, text, kb=None):
 def main_menu(chat_id):
     call("sendMessage", {
         "chat_id": chat_id,
-        "text": "👋 Namaste!\n━━━━━━━━━━━━",
+        "text": "👋 Namaste!\n━━━━━━━━━━━━\n⚡ Generate dabao aur shuru karo",
         "reply_markup": {"inline_keyboard": [
             [{"text": "⚡ Generate", "callback_data": "generate"}],
             [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}]
@@ -50,7 +50,7 @@ while True:
                         return {"text": name, "callback_data": key}
                     call("sendMessage", {
                         "chat_id": chat_id,
-                        "text": f"Select karo: Phone ya PC?\nStock - Phone: {stock['phone']} | PC: {stock['pc']}",
+                        "text": f"📱💻 Select karo: Phone ya PC?\n━━━━━━━━━━━━\n📦 Stock - Phone: {stock['phone']} | PC: {stock['pc']}",
                         "reply_markup": {"inline_keyboard": [[
                             btn("📱 Phone", "phone"),
                             btn("💻 PC", "pc")
@@ -62,7 +62,7 @@ while True:
                     if stock[data] <= 0:
                         call("sendMessage", {
                             "chat_id": chat_id,
-                            "text": "Stock khatam hai.",
+                            "text": "😔 Stock khatam hai, baad me try karo.",
                             "reply_markup": {"inline_keyboard": [[
                                 {"text": "⬅️ Back", "callback_data": "back"}
                             ]]}
