@@ -128,8 +128,12 @@ while True:
                 if len(p) == 3 and p[1].lower() in stock and p[2].isdigit():
                     stock[p[1].lower()] += int(p[2])
                     call("sendMessage", {"chat_id": chat_id, "text": f"Stock jud gaya. Phone: {stock['phone']} | PC: {stock['pc']}"})
+                elif len(p) >= 3 and p[1].lower() in stock:
+                    content[p[1].lower()] = raw.split(maxsplit=2)[2]
+                    stock[p[1].lower()] += 1
+                    call("sendMessage", {"chat_id": chat_id, "text": f"Link jud gaya, stock badh gaya. Phone: {stock['phone']} | PC: {stock['pc']}"})
                 else:
-                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /addstock phone 100"})
+                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /addstock phone 100 ya /addstock phone link"})
             elif user_id == ADMIN_ID and raw.lower().startswith("/removestock"):
                 p2 = raw.split()
                 if len(p2) == 3 and p2[1].lower() in stock and p2[2].isdigit():
