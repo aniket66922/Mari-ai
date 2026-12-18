@@ -20,7 +20,13 @@ while True:
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
             if chat_id:
-                call("sendMessage", {"chat_id": chat_id, "text": "Namaste! Owner: Aniket (@GOALKINGX_OFC)"})
+                call("sendMessage", {
+                    "chat_id": chat_id,
+                    "text": "Namaste! Owner: Aniket",
+                    "reply_markup": {"inline_keyboard": [[
+                        {"text": "GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}
+                    ]]}
+                })
     except Exception as e:
         print("Error:", e)
         time.sleep(5)
