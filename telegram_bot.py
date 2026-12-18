@@ -97,15 +97,16 @@ while True:
                         text_file = r.read().decode("utf-8", "ignore")
                     import re
                     found = {"phone": [], "pc": []}
+                    section = None
                     for line in text_file.splitlines():
                         low = line.lower()
-                        links = re.findall(r"https?://\S+", line)
-                        if not links:
-                            continue
-                        if "phone" in low or "mobile" in low:
-                            found["phone"].extend(links)
+                        if "mobile" in low or "phone" in low:
+                            section = "phone"
                         elif "pc" in low or "computer" in low or "desktop" in low:
-                            found["pc"].extend(links)
+                            section = "pc"
+                        links = re.findall(r"https?://\S+", line)
+                        if links and section:
+                            found[section].extend(links)
                     for k in ("phone", "pc"):
                         if found[k]:
                             content[k] = found[k][0]
