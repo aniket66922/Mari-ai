@@ -170,8 +170,13 @@ while True:
                     stock[p2[1].lower()] = 0
                 call("sendMessage", {"chat_id": chat_id, "text": f"Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
             elif user_id == ADMIN_ID and raw.lower() == "/admin":
-                call("sendMessage", {"chat_id": chat_id, "text":
-                    "Admin Panel\n/addphone jo dena hai - Phone par ye milega\n/addpc jo dena hai - PC par ye milega"})
+                call("sendMessage", {"chat_id": chat_id, "text": "Admin Panel",
+                    "reply_markup": {"inline_keyboard": [[
+                        {"text": "Add Phone", "callback_data": "add_phone"},
+                        {"text": "Add PC", "callback_data": "add_pc"}
+                    ], [
+                        {"text": "Sabko Message", "callback_data": "broadcast"}
+                    ]]}})
             else:
                 main_menu(chat_id)
     except Exception as e:
