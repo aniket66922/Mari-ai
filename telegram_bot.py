@@ -6,6 +6,7 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", "8972441131"))
 API = f"https://api.telegram.org/bot{TOKEN}"
 
 content = {"phone": "Abhi kuch nahi hai.", "pc": "Abhi kuch nahi hai."}
+stock = {"phone": 0, "pc": 0}
 
 def call(method, payload=None):
     data = json.dumps(payload).encode() if payload else None
@@ -37,13 +38,10 @@ while True:
                 call("answerCallbackQuery", {"callback_query_id": cq["id"]})
                 if data == "generate":
                     def btn(name, key):
-                        v = content[key].strip()
-                        if v.startswith("http://") or v.startswith("https://"):
-                            return {"text": name, "url": v}
                         return {"text": name, "callback_data": key}
                     call("sendMessage", {
                         "chat_id": chat_id,
-                        "text": "Select karo: Phone ya PC?",
+                        "text": f"Select karo: Phone ya PC?\nStock - Phone: {stock['phone']} | PC: {stock['pc']}",
                         "reply_markup": {"inline_keyboard": [[
                             btn("Phone", "phone"),
                             btn("PC", "pc")
@@ -52,13 +50,28 @@ while True:
                         ]]}
                     })
                 elif data in ("phone", "pc"):
-                    call("sendMessage", {
-                        "chat_id": chat_id,
-                        "text": content[data],
-                        "reply_markup": {"inline_keyboard": [[
-                            {"text": "Back", "callback_data": "back"}
-                        ]]}
-                    })
+                    if stock[data] <= 0:
+                        call("sendMessage", {
+                            "chat_id": chat_id,
+                            "text": "Stock khatam hai.",
+                            "reply_markup": {"inline_keyboard": [[
+                                {"text": "Back", "callback_data": "back"}
+                            ]]}
+                        })
+                    else:
+                        stock[data] -= 1
+                        v = content[data].strip()
+                        kb = [[{"text": "Back", "callback_data": "back"}]]
+                        if v.startswith("http://") or v.startswith("https://"):
+                            kb.insert(0, [{"text": "Open", "url": v}])
+                            text = f"Stock bacha: {stock[data]}"
+                        else:
+                            text = v + f"\nStock bacha: {stock[data]}"
+                        call("sendMessage", {
+                            "chat_id": chat_id,
+                            "text": text,
+                            "reply_markup": {"inline_keyboard": kb}
+                        })
                 elif data == "back":
                     main_menu(chat_id)
                 continue
@@ -74,6 +87,13 @@ while True:
             elif user_id == ADMIN_ID and raw.lower().startswith("/addpc "):
                 content["pc"] = raw.split(maxsplit=1)[1]
                 call("sendMessage", {"chat_id": chat_id, "text": "PC wala dal gaya."})
+            elif user_id == ADMIN_ID and raw.lower().startswith("/addstock "):
+                p = raw.split()
+                if len(p) == 3 and p[1].lower() in stock and p[2].isdigit():
+                    stock[p[1].lower()] += int(p[2])
+                    call("sendMessage", {"chat_id": chat_id, "text": f"Stock jud gaya. Phone: {stock['phone']} | PC: {stock['pc']}"})
+                else:
+                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /addstock phone 100"})
             elif user_id == ADMIN_ID and raw.lower() == "/admin":
                 call("sendMessage", {"chat_id": chat_id, "text":
                     "Admin Panel\n/addphone jo dena hai - Phone par ye milega\n/addpc jo dena hai - PC par ye milega"})
