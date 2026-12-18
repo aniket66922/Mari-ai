@@ -36,12 +36,17 @@ while True:
                 data = cq.get("data", "")
                 call("answerCallbackQuery", {"callback_query_id": cq["id"]})
                 if data == "generate":
+                    def btn(name, key):
+                        v = content[key].strip()
+                        if v.startswith("http://") or v.startswith("https://"):
+                            return {"text": name, "url": v}
+                        return {"text": name, "callback_data": key}
                     call("sendMessage", {
                         "chat_id": chat_id,
                         "text": "Select karo: Phone ya PC?",
                         "reply_markup": {"inline_keyboard": [[
-                            {"text": "Phone", "callback_data": "phone"},
-                            {"text": "PC", "callback_data": "pc"}
+                            btn("Phone", "phone"),
+                            btn("PC", "pc")
                         ], [
                             {"text": "Back", "callback_data": "back"}
                         ]]}
