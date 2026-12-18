@@ -10,6 +10,7 @@ def call(method, payload):
         return json.loads(r.read())
 
 offset = 0
+last_reply = {}
 while True:
     try:
         req = urllib.request.Request(f"{API}/getUpdates?timeout=25&offset={offset}")
@@ -19,7 +20,8 @@ while True:
             offset = u["update_id"] + 1
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
-            if chat_id:
+            if chat_id and time.time() - last_reply.get(chat_id, 0) > 2:
+                last_reply[chat_id] = time.time()
                 call("sendMessage", {"chat_id": chat_id,
                     "text": "👋 Namaste!\n━━━━━━━━━━━━",
                     "reply_markup": {"inline_keyboard": [[
