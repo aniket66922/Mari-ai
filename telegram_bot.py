@@ -1,5 +1,5 @@
 # GOALKING Telegram Bot
-import os, json, time, urllib.request
+import os, json, time, urllib.request, base64
 
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "8972441131"))
@@ -9,6 +9,43 @@ content = {"phone": "Abhi kuch nahi hai.", "pc": "Abhi kuch nahi hai."}
 stock = {"phone": 0, "pc": 0}
 waiting = {}
 all_users = set()
+
+# Data GitHub repo me save/load - restart par reset na ho
+GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
+DATA_URL = "https://api.github.com/repos/aniket66922/Mari-ai/contents/bot_data.json"
+data_sha = None
+
+def load_data():
+    global data_sha, content, stock
+    if not GH_TOKEN:
+        return
+    try:
+        req = urllib.request.Request(DATA_URL, headers={"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            d = json.loads(r.read())
+        data_sha = d["sha"]
+        saved = json.loads(base64.b64decode(d["content"]).decode())
+        content.update(saved.get("content", {}))
+        stock.update(saved.get("stock", {}))
+    except Exception as e:
+        print("load_data:", e)
+
+def save_data():
+    global data_sha
+    if not GH_TOKEN:
+        return
+    try:
+        body = {"message": "Bot data save", "content": base64.b64encode(json.dumps({"content": content, "stock": stock}).encode()).decode()}
+        if data_sha:
+            body["sha"] = data_sha
+        req = urllib.request.Request(DATA_URL, data=json.dumps(body).encode(), method="PUT",
+            headers={"Authorization": f"Bearer {GH_TOKEN}", "Accept": "application/vnd.github+json", "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            data_sha = json.loads(r.read())["content"]["sha"]
+    except Exception as e:
+        print("save_data:", e)
+
+load_data()
 
 def call(method, payload=None):
     data = json.dumps(payload).encode() if payload else None
@@ -69,6 +106,8 @@ while True:
                         })
                     else:
                         stock[data] -= 1
+                        save_data()
+                        save_data()
                         v = content[data].strip()
                         kb = [[{"text": "⬅️ Back", "callback_data": "back"}]]
                         if v.startswith("http://") or v.startswith("https://"):
@@ -112,7 +151,9 @@ while True:
             if user_id == ADMIN_ID and waiting.get(user_id) and raw:
                 key = "phone" if waiting[user_id] == "add_phone" else "pc"
                 content[key] = raw
+                save_data()
                 stock[key] += 1
+                save_data()
                 del waiting[user_id]
                 call("sendMessage", {"chat_id": chat_id, "text": f"Jud gaya. Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
                 continue
@@ -138,7 +179,9 @@ while True:
                     for k in ("phone", "pc"):
                         if found[k]:
                             content[k] = found[k][0]
+                            save_data()
                             stock[k] += len(found[k])
+                            save_data()
                     call("sendMessage", {"chat_id": chat_id, "text":
                         f"File padh li. Phone links: {len(found['phone'])}, PC links: {len(found['pc'])}\n"
                         f"Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
@@ -147,18 +190,23 @@ while True:
                 continue
             if user_id == ADMIN_ID and raw.lower().startswith("/addphone "):
                 content["phone"] = raw.split(maxsplit=1)[1]
+                save_data()
                 call("sendMessage", {"chat_id": chat_id, "text": "Phone wala dal gaya."})
             elif user_id == ADMIN_ID and raw.lower().startswith("/addpc "):
                 content["pc"] = raw.split(maxsplit=1)[1]
+                save_data()
                 call("sendMessage", {"chat_id": chat_id, "text": "PC wala dal gaya."})
             elif user_id == ADMIN_ID and raw.lower().startswith("/addstock "):
                 p = raw.split()
                 if len(p) == 3 and p[1].lower() in stock and p[2].isdigit():
                     stock[p[1].lower()] += int(p[2])
+                    save_data()
                     call("sendMessage", {"chat_id": chat_id, "text": f"Stock jud gaya. Phone: {stock['phone']} | PC: {stock['pc']}"})
                 elif len(p) >= 3 and p[1].lower() in stock:
                     content[p[1].lower()] = raw.split(maxsplit=2)[2]
+                    save_data()
                     stock[p[1].lower()] += 1
+                    save_data()
                     call("sendMessage", {"chat_id": chat_id, "text": f"Link jud gaya, stock badh gaya. Phone: {stock['phone']} | PC: {stock['pc']}"})
                 else:
                     call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /addstock phone 100 ya /addstock phone link"})
@@ -166,8 +214,10 @@ while True:
                 p2 = raw.split()
                 if len(p2) == 3 and p2[1].lower() in stock and p2[2].isdigit():
                     stock[p2[1].lower()] = max(0, stock[p2[1].lower()] - int(p2[2]))
+                    save_data()
                 elif len(p2) == 2 and p2[1].lower() in stock:
                     stock[p2[1].lower()] = 0
+                    save_data()
                 call("sendMessage", {"chat_id": chat_id, "text": f"Stock - Phone: {stock['phone']} | PC: {stock['pc']}"})
             elif user_id == ADMIN_ID and raw.lower() == "/admin":
                 call("sendMessage", {"chat_id": chat_id, "text": "Admin Panel",
