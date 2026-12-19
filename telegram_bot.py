@@ -142,6 +142,14 @@ def instagram_download(url):
             print("IG fallback:", e)
     raise Exception("instagram blocked")
 
+
+def make_qr(text):
+    import qrcode
+    img = qrcode.make(text)
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
 def search_song(query):
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query + " song")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -167,6 +175,7 @@ MENU = {"inline_keyboard": [
     [{"text": "🔗 Video Download", "callback_data": "dl"},
      {"text": "📸 Photo Edit", "callback_data": "photo"}],
     [{"text": "🎵 Gaana Dhundho", "callback_data": "song"},
+     {"text": "🔳 QR Code Banao", "callback_data": "qr"},
      {"text": "😂 Joke", "callback_data": "joke"}],
     [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
 ]}
@@ -206,6 +215,8 @@ while True:
                     call("sendMessage", {"chat_id": chat_id, "text": "📸 Photo bhejo, edit karke dunga. Saath mein blur, bw ya warm likh sakte ho."})
                 elif chat_id and data == "song":
                     call("sendMessage", {"chat_id": chat_id, "text": "🎵 Aise likho: /play tum hi ho"})
+                elif chat_id and data == "qr":
+                    call("sendMessage", {"chat_id": chat_id, "text": "🔳 Aise likho: /qr tumhara naam ya number ya link"})
                 elif chat_id and data == "joke":
                     call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES), "reply_markup": MENU})
                 continue
@@ -268,6 +279,16 @@ while True:
                 call("sendMessage", {"chat_id": chat_id,
                     "text": f"🎵 '{query}' ke gaane mile, dabakar suno:",
                     "reply_markup": {"inline_keyboard": buttons}})
+            elif low.startswith("/qr"):
+                qr_text = text[3:].replace("@GOALKING_BOT", "").strip()
+                if not qr_text:
+                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /qr tumhara naam"})
+                else:
+                    try:
+                        send_photo(chat_id, make_qr(qr_text), "🔳 QR Code taiyaar! 👑 GOALKINGX")
+                    except Exception as e:
+                        print("QR error:", e)
+                        call("sendMessage", {"chat_id": chat_id, "text": "QR nahi bana, phir try karo."})
             elif low.startswith("/joke"):
                 call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES)})
             elif low.startswith("/start") or low.startswith("/help"):
