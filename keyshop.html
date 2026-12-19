@@ -70,30 +70,30 @@ summary::-webkit-details-marker{display:none}
 <button id="menuBtn" class="hidden" onclick="toggleDrawer()">☰</button>
 <div id="shade" onclick="toggleDrawer()"></div>
 <div id="drawer">
-  <h3>👑 GOALKINGX</h3>
+  <h3>♛ GOALKINGX</h3>
   <div class="who" id="drawerWho">Panel</div>
-  <button onclick="showPage('dashboard')">🏠 Dashboard</button>
-  <button onclick="showPage('referral')">🎟️ Referral Key</button>
-  <button onclick="showPage('custom')">✏️ Custom Key</button>
-  <button onclick="showPage('recent')">🔄 Reset Key</button>
-  <button onclick="showPage('network')">🌐 Referral Network</button>
-  <button onclick="showPage('balance')">💰 My Balance</button>
+  <button onclick="showPage('dashboard')">⌂ Dashboard</button>
+  <button onclick="showPage('referral')">◆ Referral Key</button>
+  <button onclick="showPage('custom')">✎ Custom Key</button>
+  <button onclick="showPage('recent')">↻ Reset Key</button>
+  <button onclick="showPage('network')">◎ Referral Network</button>
+  <button onclick="showPage('balance')">◉ My Balance</button>
   <div class="sec">LOG</div>
-  <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
-  <button onclick="filterRole('admin')">🛡️ Admin <span id="cAdmin"></span></button>
-  <button onclick="filterRole('reseller')">🏪 Reseller <span id="cReseller"></span></button>
+  <button onclick="filterRole('superadmin')">★ Super Admin <span id="cSuper"></span></button>
+  <button onclick="filterRole('admin')">⛨ Admin <span id="cAdmin"></span></button>
+  <button onclick="filterRole('reseller')">⬢ Reseller <span id="cReseller"></span></button>
   <div class="sec">ACCOUNT</div>
-  <button onclick="logout()">🚪 Logout</button>
+  <button onclick="logout()">➜ Logout</button>
 </div>
 
-<div class="brand">👑 GOALKINGX</div>
+<div class="brand">♛ GOALKINGX</div>
 <div class="top">
   <h1 id="title">Panel</h1>
   <p id="subtitle">Sign in</p>
 </div>
 
 <div class="card" id="loginBox">
-  <h2>🛡️ Panel Login</h2>
+  <h2>⛨ Panel Login</h2>
   <p class="sub">Enter your username and password.</p>
   <input id="user" placeholder="Username">
   <div style="position:relative">
@@ -124,12 +124,12 @@ summary::-webkit-details-marker{display:none}
 
   <div class="page hidden" id="page-referral">
     <div class="card">
-      <h2>🎟️ Referral Key</h2>
+      <h2>◆ Referral Key</h2>
       <p class="sub">Set the level first, then generate the key. The person will get that level. Each key works once.</p>
       <select id="refLevel"></select>
       <div class="key" id="myRef">Choose a level and generate a key</div>
-      <button onclick="makeReferral()">🎟️ Generate Referral Key</button>
-      <button class="ghost" onclick="copyText(lastRef,'Referral key copied ✅')">Copy Referral Key</button>
+      <button onclick="makeReferral()">◆ Generate Referral Key</button>
+      <button class="ghost" onclick="copyText(lastRef,'Referral key copied ✓')">Copy Referral Key</button>
       <p class="note" id="refList"></p>
       <p class="msg ok" id="refMsg"></p>
     </div>
@@ -137,21 +137,21 @@ summary::-webkit-details-marker{display:none}
 
   <div class="page hidden" id="page-custom">
     <div class="card">
-      <h2>✏️ Custom Key</h2>
+      <h2>✎ Custom Key</h2>
       <p class="sub">Create a key of your choice.</p>
       <input id="customText" placeholder="Key name, e.g. ANIKET">
       <input id="customDays" type="number" inputmode="numeric" autocomplete="off" value="30" min="1" max="3650" placeholder="How many days">
       <div class="key" id="customKey">Your custom key will appear here</div>
       <p class="note" id="customInfo"></p>
-      <button onclick="makeCustomKey()">✏️ Create Custom Key</button>
-      <button class="ghost" onclick="copyText(lastCustom,'Custom key copied ✅')">Copy Custom Key</button>
+      <button onclick="makeCustomKey()">✎ Create Custom Key</button>
+      <button class="ghost" onclick="copyText(lastCustom,'Custom key copied ✓')">Copy Custom Key</button>
       <p class="msg ok" id="customMsg"></p>
     </div>
   </div>
 
   <div class="page hidden" id="page-recent">
     <div class="card">
-      <h2>🔄 Reset Key</h2>
+      <h2>↻ Reset Key</h2>
       <div class="key" id="myKey">No key yet</div>
       <p class="note" id="myKeyInfo"></p>
       <div class="days">
@@ -159,27 +159,27 @@ summary::-webkit-details-marker{display:none}
         <button id="d7" class="sel" onclick="setDays(7)">7 Days</button>
         <button id="d30" onclick="setDays(30)">30 Days</button>
       </div>
-      <button onclick="makeMyKey()">🔑 Create / Reset Free Key</button>
-      <button class="ghost" onclick="copyText(me && me.key || '','Key copied ✅')">Copy Key</button>
-      <button class="danger" onclick="blockMyKey()">🚫 Block My Key</button>
-      <button class="danger" onclick="banMyKey()">⛔ Ban My Key</button>
-      <p class="note" style="margin-top:18px">🔄 Reset Key</p>
+      <button onclick="makeMyKey()">⚿ Create / Reset Free Key</button>
+      <button class="ghost" onclick="copyText(me && me.key || '','Key copied ✓')">Copy Key</button>
+      <button class="danger" onclick="blockMyKey()">⊘ Block My Key</button>
+      <button class="danger" onclick="banMyKey()">⊖ Ban My Key</button>
+      <p class="note" style="margin-top:18px">↻ Reset Key</p>
       <input id="resetDays" type="number" inputmode="numeric" autocomplete="off" value="30" min="1" max="3650" placeholder="New key days">
       <div class="key" id="resetKeyBox">New key will appear here</div>
-      <button onclick="resetMyKeyBox()">🔄 Reset Key</button>
-      <button class="ghost" onclick="copyText(lastReset,'New key copied ✅')">Copy New Key</button>
+      <button onclick="resetMyKeyBox()">↻ Reset Key</button>
+      <button class="ghost" onclick="copyText(lastReset,'New key copied ✓')">Copy New Key</button>
       <p class="msg ok" id="panelMsg"></p>
     </div>
     <div class="card">
-      <h2>🕐 Recent Keys</h2>
+      <h2>◷ Recent Keys</h2>
       <div id="recentKeys"></div>
-      <button onclick="showPage('referral')">🎟️ Generate Your Referral Key</button>
+      <button onclick="showPage('referral')">◆ Generate Your Referral Key</button>
     </div>
   </div>
 
   <div class="page hidden" id="page-network">
     <div class="card">
-      <h2>🌐 Referral Network</h2>
+      <h2>◎ Referral Network</h2>
       <p class="sub">Your people, level by level.</p>
       <div id="networkList"></div>
     </div>
@@ -187,7 +187,7 @@ summary::-webkit-details-marker{display:none}
 
   <div class="page hidden" id="page-balance">
     <div class="card">
-      <h2>💰 My Balance</h2>
+      <h2>◉ My Balance</h2>
       <div class="key" id="balanceAmt">50</div>
       <p class="note">1 day key = 1 balance<br>Referral key = 1 balance<br>Balance khatam to key nahi banegi.<br>Upar wala tumhe balance de sakta hai.</p>
     </div>
@@ -195,7 +195,7 @@ summary::-webkit-details-marker{display:none}
 
   <div class="page hidden" id="page-users">
     <div class="card">
-      <h2>👥 People</h2>
+      <h2>♟ People</h2>
       <p class="sub" id="usersSub"></p>
       <div id="usersList"></div>
     </div>
@@ -222,7 +222,7 @@ const db = firebase.firestore();
 const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
-const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
+const LABELS = {owner:'♛ Owner', superadmin:'★ Super Admin', admin:'⛨ Admin', reseller:'⬢ Reseller', user:'● User'};
 let me=null, myUid=null, lastRef='', lastCustom='', lastReset='', days=7, allUsers=[], roleFilter='all';
 
 function msg(id,t,ok){ const e=$(id); if(e){ e.textContent=t; e.classList.toggle('ok',!!ok);} }
@@ -245,7 +245,7 @@ function keyState(u){
   if(!u.key) return 'No key yet';
   const exp=u.keyExpires&&u.keyExpires.toDate?u.keyExpires.toDate():null;
   if(exp&&exp<new Date()) return '⏰ Key expired';
-  return '✅ Key is active';
+  return '✓ Key is active';
 }
 function toggleDrawer(){ $('drawer').classList.toggle('open'); $('shade').classList.toggle('open'); }
 function closeDrawer(){ $('drawer').classList.remove('open'); $('shade').classList.remove('open'); }
@@ -296,7 +296,7 @@ async function makeReferral(){
     $('balanceAmt').textContent=balanceText();
     lastRef=code;
     $('myRef').textContent=code;
-    msg('refMsg',LABELS[target]+' referral key created ✅',true);
+    msg('refMsg',LABELS[target]+' referral key created ✓',true);
     loadRefList();
   }catch(e){ msg('refMsg','Referral key failed: '+e.message); }
 }
@@ -308,7 +308,7 @@ async function loadRefList(){
       .sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0))
       .slice(0,10);
     $('refList').innerHTML=rows.length
-      ? rows.map(r=>r.code+' — '+LABELS[r.targetRole]+' — '+(r.used?'✅ used ('+(r.usedByName||'')+')':'🟢 unused')).join('<br>')
+      ? rows.map(r=>r.code+' — '+LABELS[r.targetRole]+' — '+(r.used?'✓ used ('+(r.usedByName||'')+')':'🟢 unused')).join('<br>')
       : 'No referral keys yet';
   }catch(e){ $('refList').textContent=''; }
 }
@@ -329,7 +329,7 @@ async function makeCustomKey(){
     lastCustom=key; me.key=key; $('balanceAmt').textContent=balanceText();
     $('customKey').textContent=key;
     $('customInfo').textContent=d+' day key, valid till '+exp.toLocaleDateString('en-IN')+' ';
-    msg('customMsg','Custom key created ✅',true);
+    msg('customMsg','Custom key created ✓',true);
     loadPanel(auth.currentUser);
   }catch(e){ msg('customMsg','Custom key failed: '+e.message); }
 }
@@ -347,24 +347,24 @@ async function makeMyKey(){
     });
     me.key=key; $('balanceAmt').textContent=balanceText();
     $('myKey').textContent=key;
-    $('myKeyInfo').textContent='✅ Key is active • Expires: '+exp.toLocaleDateString('en-IN');
-    msg('panelMsg','New key created ✅',true);
+    $('myKeyInfo').textContent='✓ Key is active • Expires: '+exp.toLocaleDateString('en-IN');
+    msg('panelMsg','New key created ✓',true);
   }catch(e){ msg('panelMsg','Key reset failed: '+e.message); }
 }
 async function blockMyKey(){
   if(!confirm('Block your own key? It will stop working.')) return;
   try{
     await db.collection('users').doc(myUid).update({key:'',keyDays:0,keyExpires:null});
-    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='🚫 Your key is blocked';
-    msg('panelMsg','Your key is blocked 🚫',true);
+    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='⊘ Your key is blocked';
+    msg('panelMsg','Your key is blocked ⊘',true);
   }catch(e){ msg('panelMsg','Failed: '+e.message); }
 }
 async function banMyKey(){
   if(!confirm('Ban your own key permanently?')) return;
   try{
     await db.collection('users').doc(myUid).update({key:'',keyDays:0,keyExpires:null,keyBanned:true});
-    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='⛔ Your key is banned';
-    msg('panelMsg','Your key is banned ⛔',true);
+    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='⊖ Your key is banned';
+    msg('panelMsg','Your key is banned ⊖',true);
   }catch(e){ msg('panelMsg','Failed: '+e.message); }
 }
 function renderNetwork(){
@@ -398,7 +398,7 @@ async function resetMyKeyBox(){
     $('myKey').textContent=key;
     $('balanceAmt').textContent=balanceText();
     $('helloName').textContent=me.username+' ('+balanceText()+')';
-    msg('panelMsg','Key reset ho gayi ✅',true);
+    msg('panelMsg','Key reset ho gayi ✓',true);
   }catch(e){ msg('panelMsg','Reset failed: '+e.message); }
 }
 function canControl(u){
@@ -446,14 +446,14 @@ function userCard(u){
   let menu='';
   if(ctrl){
     menu='<details><summary>⋮</summary><div class="menu">'
-      +(u.status!=='blocked'?'<button class="ghost" onclick="act(\''+u.uid+'\',\'block\')">🚫 Block</button>'
-                             :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✅ Unblock</button>')
-      +(u.status!=='banned'?'<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⛔ Ban</button>'
-                            :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Unban</button>')
-      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Reset Key</button>'
-      +'<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Disable Key</button>'
-      +'<button class="danger" onclick="act(\''+u.uid+'\',\'bankey\')">🚫 Ban Key + Block</button>'
-      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'addbalance\')">💰 Add Balance</button>'
+      +(u.status!=='blocked'?'<button class="ghost" onclick="act(\''+u.uid+'\',\'block\')">⊘ Block</button>'
+                             :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✓ Unblock</button>')
+      +(u.status!=='banned'?'<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⊖ Ban</button>'
+                            :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✓ Unban</button>')
+      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">⚿ Reset Key</button>'
+      +'<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">✕ Disable Key</button>'
+      +'<button class="danger" onclick="act(\''+u.uid+'\',\'bankey\')">⊘ Ban Key + Block</button>'
+      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'addbalance\')">◉ Add Balance</button>'
       +roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+'</button>').join('')
       +'</div></details>';
   }
@@ -488,7 +488,7 @@ function renderRecent(){
     .sort((a,b)=>((b.keyCreated&&b.keyCreated.seconds)||0)-((a.keyCreated&&a.keyCreated.seconds)||0))
     .slice(0,10);
   $('recentKeys').innerHTML=rows.length
-    ? rows.map(u=>'<div class="blueKey"><b>'+(u.mine?u.key+' ⭐ Your Key':maskKey(u.key))+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
+    ? rows.map(u=>'<div class="blueKey"><b>'+(u.mine?u.key+' ★ Your Key':maskKey(u.key))+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
     : '<p class="note">Abhi koi key not created.</p>';
 }
 async function loadPanel(user){
