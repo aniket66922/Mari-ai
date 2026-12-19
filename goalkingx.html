@@ -109,6 +109,38 @@ const users=()=>JSON.parse(localStorage.getItem('gkx_users')||'{}');
 const saveUsers=u=>localStorage.setItem('gkx_users',JSON.stringify(u));
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function msg(id,t,ok){const e=$(id);e.textContent=t;e.classList.toggle('ok',!!ok);}
+function togglePass(id,btn){const e=$(id);e.type=e.type==='password'?'text':'password';btn.textContent=e.type==='password'?'👁️':'🙈';}
+async function signup(){
+  const u=$('suser').value.trim().toLowerCase(),p=$('spass').value,p2=$('spass2').value,ref=$('sref').value.trim().toUpperCase();
+  if(!u||p.length<6)return msg('signupMsg','Username aur 6+ akshar ka password likho');
+  if(p!==p2)return msg('signupMsg','Dono password ek jaise nahi hain');
+  const isOwner = u==='malik.ang';
+  if(!isOwner && !ref)return msg('signupMsg','Bina referral code ke account nahi banega');
+  try{
+    let role = 'owner';
+    if(!isOwner){
+      const rSnap = await db.collection('referrals').doc(ref).get();
+      if(!rSnap.exists)return msg('signupMsg','Referral code galat hai');
+      const giver = rSnap.data().role;
+      if(giver==='owner') role='superadmin';
+      else if(giver==='superadmin') role='admin';
+      else if(giver==='admin') role='reseller';
+      else return msg('signupMsg','Reseller last hai, is code se account nahi banega');
+    }
+    const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
+    const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
+    await db.collection('users').doc(cred.user.uid).set({
+      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection('referrals').doc(code).set({uid:cred.user.uid, username:u, role});
+    localStorage.setItem('gkx_login',u);
+    msg('signupMsg','Account ban gaya! Panel khul raha hai',true);
+    setTimeout(()=>location.href='panel.html',800);
+  }catch(e){
+    msg('signupMsg', e.code==='auth/email-already-in-use' ? 'Ye username pehle se hai, login karo' : 'Account nahi bana: '+e.message);
+  }
+}
 async function login(){
   const u=$('luser').value.trim(),p=$('lpass').value;
   try{
