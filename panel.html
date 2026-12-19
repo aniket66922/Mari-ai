@@ -75,8 +75,7 @@ summary::-webkit-details-marker{display:none}
   <button onclick="showPage('dashboard')">🏠 Dashboard</button>
   <button onclick="showPage('referral')">🎟️ Referral Key</button>
   <button onclick="showPage('custom')">✏️ Custom Key</button>
-  <button onclick="showPage('mykey')">🔑 My Key</button>
-  <button onclick="showPage('recent')">🕐 Recent 10 Key</button>
+  <button onclick="showPage('recent')">🔄 Reset Key</button>
   <button onclick="showPage('network')">🌐 Referral Network</button>
   <button onclick="showPage('balance')">💰 My Balance</button>
   <div class="sec">LOG</div>
@@ -150,9 +149,9 @@ summary::-webkit-details-marker{display:none}
     </div>
   </div>
 
-  <div class="page hidden" id="page-mykey">
+  <div class="page hidden" id="page-recent">
     <div class="card">
-      <h2>🔑 My Key</h2>
+      <h2>🔄 Reset Key</h2>
       <div class="key" id="myKey">No key yet</div>
       <p class="note" id="myKeyInfo"></p>
       <div class="days">
@@ -171,11 +170,8 @@ summary::-webkit-details-marker{display:none}
       <button class="ghost" onclick="copyText(lastReset,'New key copied ✅')">Copy New Key</button>
       <p class="msg ok" id="panelMsg"></p>
     </div>
-  </div>
-
-  <div class="page hidden" id="page-recent">
     <div class="card">
-      <h2>🕐 Recent 10 Key</h2>
+      <h2>🕐 Recent Keys</h2>
       <div id="recentKeys"></div>
       <button onclick="showPage('referral')">🎟️ Generate Your Referral Key</button>
     </div>
