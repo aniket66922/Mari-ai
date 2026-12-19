@@ -87,6 +87,20 @@ function showLogin(){
   mainSub.innerText='Welcome back! Sign in to access your account.';
 }
 
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBEckntBYBLrjiTF_dQwaKgVB_Dk27Kh8k",
+  authDomain: "goalkingx-aa016.firebaseapp.com",
+  projectId: "goalkingx-aa016",
+  storageBucket: "goalkingx-aa016.firebasestorage.app",
+  messagingSenderId: "426097194599",
+  appId: "1:426097194599:web:3eec4282983f11d72f46c2",
+  measurementId: "G-JJZYH3CSG4"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
+
 let days=7, capAns=0;
 const $=id=>document.getElementById(id);
 const users=()=>JSON.parse(localStorage.getItem('gkx_users')||'{}');
@@ -94,25 +108,30 @@ const saveUsers=u=>localStorage.setItem('gkx_users',JSON.stringify(u));
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function msg(id,t,ok){const e=$(id);e.textContent=t;e.classList.toggle('ok',!!ok);}
 function newCaptcha(){const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);capAns=a+b;$('capQ').textContent='Captcha: '+a+' + '+b+' = ?';$('cap').value='';}
-function signup(){
+async function signup(){
   const u=$('suser').value.trim(),p=$('spass').value,p2=$('spass2').value;
-  if(!u||p.length<4)return msg('signupMsg','Username aur 4+ akshar ka password likho');
+  if(!u||p.length<6)return msg('signupMsg','Username aur 6+ akshar ka password likho');
   if(p!==p2)return msg('signupMsg','Dono password ek jaise nahi hain');
-  const all=users();
-  if(all[u])return msg('signupMsg','Ye username pehle se hai, login karo');
-  all[u]={pass:hash(p),ref:$('sref').value.trim()};saveUsers(all);
-  msg('signupMsg','Account ban gaya! Ab login karo',true);
-  setTimeout(showLogin,900);
+  try{
+    await auth.createUserWithEmailAndPassword(emailOf(u),p);
+    msg('signupMsg','Account ban gaya! Ab login karo',true);
+    await auth.signOut();
+    setTimeout(showLogin,900);
+  }catch(e){
+    msg('signupMsg', e.code==='auth/email-already-in-use' ? 'Ye username pehle se hai, login karo' : 'Account nahi bana, dobara try karo');
+  }
 }
-function login(){
+async function login(){
   if(parseInt($('cap').value,10)!==capAns){msg('loginMsg','Captcha galat hai');newCaptcha();return;}
-  const u=$('luser').value.trim(),p=$('lpass').value,rec=users()[u];
-  const saved=typeof rec==='object'&&rec?rec.pass:rec;
-  if(!rec)return msg('loginMsg','Account nahi mila, pehle Sign Up karo');
-  if(saved!==hash(p))return msg('loginMsg','Password galat hai');
-  localStorage.setItem('gkx_login',u);
-  localStorage.setItem('gkx_login_exp',Date.now()+24*3600*1000);
-  showPanel(u);
+  const u=$('luser').value.trim(),p=$('lpass').value;
+  try{
+    await auth.signInWithEmailAndPassword(emailOf(u),p);
+    localStorage.setItem('gkx_login',u);
+    showPanel(u);
+  }catch(e){
+    msg('loginMsg','Username ya password galat hai');
+    newCaptcha();
+  }
 }
 function showPanel(u){
   loginBox.classList.add('hidden');registerBox.classList.add('hidden');
@@ -121,7 +140,7 @@ function showPanel(u){
   mainSub.innerText='Apni free key banao.';
   $('welcome').textContent='Namaste, '+u+' 👋';
 }
-function logout(){localStorage.removeItem('gkx_login');localStorage.removeItem('gkx_login_exp');location.reload();}
+async function logout(){await auth.signOut();localStorage.removeItem('gkx_login');location.reload();}
 function setDays(d){days=d;[1,7,30].forEach(x=>$('d'+x).classList.toggle('sel',x===d));}
 function makeKey(){
   const part=()=>Math.random().toString(36).slice(2,6).toUpperCase();
@@ -131,8 +150,14 @@ function makeKey(){
 }
 function copyKey(){navigator.clipboard.writeText($('keyText').textContent);msg('panelMsg','Key copy ho gayi ✅',true);}
 newCaptcha();
-const logged=localStorage.getItem('gkx_login');
-if(logged&&+localStorage.getItem('gkx_login_exp')>Date.now())showPanel(logged);
+auth.onAuthStateChanged(user=>{
+  if(user){
+    const u=localStorage.getItem('gkx_login')||user.email.split('@')[0];
+    showPanel(u);
+  }
+});
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 </body>
 </html>
