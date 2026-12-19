@@ -4,7 +4,7 @@ try:
     import speech_recognition
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
-                           "edge-tts", "SpeechRecognition"])
+                           "edge-tts", "SpeechRecognition", "firebase-admin"])
 
 TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -88,16 +88,77 @@ def voice_to_text(audio_bytes):
         audio = r.record(source)
     return r.recognize_google(audio, language="hi-IN")
 
+# ---------- Panel (Firebase) ----------
+_db = None
+def db():
+    global _db
+    if _db is None:
+        import firebase_admin
+        from firebase_admin import credentials, firestore
+        cred = credentials.Certificate(json.loads(os.environ["FIREBASEKEY"]))
+        firebase_admin.initialize_app(cred)
+        _db = firestore.client()
+    return _db
+
+def find_by_telegram(tid):
+    docs = db().collection("users").where("telegramId", "==", str(tid)).limit(1).get()
+    return docs[0] if docs else None
+
+def bot_link(chat_id, tid, code):
+    docs = db().collection("users").where("botLinkCode", "==", code.upper()).limit(1).get()
+    if not docs:
+        return "Code galat hai. Panel ke My Balance page se naya code nikalo."
+    doc = docs[0]
+    doc.reference.update({"telegramId": str(tid), "botLinkCode": ""})
+    return "✅ Account jud gaya, " + doc.to_dict().get("username", "") + "! Ab /key likho."
+
+def bot_key(tid):
+    import random, string
+    from datetime import datetime, timedelta, timezone
+    doc = find_by_telegram(tid)
+    if not doc:
+        return "Pehle account jodo. Panel ke My Balance page se code nikalo, phir bot mein /link CODE likho."
+    u = doc.to_dict()
+    if u.get("status") in ("blocked", "banned"):
+        return "Tumhara account " + u["status"] + " hai."
+    days = 30
+    bal = u.get("balance", 50)
+    if u.get("role") != "owner" and bal < days:
+        return "Balance kam hai. Chahiye " + str(days) + ", hai " + str(bal) + ". Upar wale se balance mango."
+    part = lambda: "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
+    key = "GKX-" + part() + "-" + part() + "-" + part() + "-" + part()
+    exp = datetime.now(timezone.utc) + timedelta(days=days)
+    upd = {"key": key, "keyDays": days, "keyBanned": False,
+           "keyCreated": datetime.now(timezone.utc), "keyExpires": exp}
+    if u.get("role") != "owner":
+        upd["balance"] = bal - days
+    doc.reference.update(upd)
+    left = "Unlimited" if u.get("role") == "owner" else str(bal - days)
+    return "🔑 Tumhari key:\n" + key + "\n\n30 din chalegi. Balance bacha: " + left + "\n\n👑 GOALKINGX"
+
+def bot_balance(tid):
+    doc = find_by_telegram(tid)
+    if not doc:
+        return "Pehle account jodo. Panel ke My Balance page se code nikalo, phir /link CODE likho."
+    u = doc.to_dict()
+    bal = "Unlimited" if u.get("role") == "owner" else str(u.get("balance", 50))
+    return "💰 Balance: " + bal + "\nKey: " + (u.get("key") or "nahi bani")
+
 MENU = {"inline_keyboard": [
     [{"text": "🎙️ Voice Banao", "callback_data": "voice"},
      {"text": "🎧 Voice se Text", "callback_data": "stt"}],
+    [{"text": "🔑 Key Nikalo", "callback_data": "key"},
+     {"text": "💰 Balance", "callback_data": "balance"}],
     [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
 ]}
 
 HELP = ("👑 GOALKINGX Bot\n"
         "━━━━━━━━━━━━\n"
         "🎙️ /voice namaste doston - awaaz bana dunga\n"
-        "🎧 Voice message bhejo - likh kar dunga")
+        "🎧 Voice message bhejo - likh kar dunga\n"
+        "🔑 /key - panel wali key nikalo\n"
+        "💰 /balance - balance dekho\n"
+        "🤖 /link CODE - panel account jodo")
 
 offset = 0
 last_reply = {}
@@ -118,6 +179,14 @@ while True:
                     pass
                 if chat_id and data == "voice":
                     call("sendMessage", {"chat_id": chat_id, "text": "🎙️ Aise likho: /voice namaste doston, kaise ho"})
+                elif chat_id and data in ("key", "balance"):
+                    tid = (cb.get("from") or {}).get("id")
+                    try:
+                        out = bot_key(tid) if data == "key" else bot_balance(tid)
+                    except Exception as e:
+                        print("Panel error:", e)
+                        out = "Panel se jud nahi paya, thodi der baad try karo."
+                    call("sendMessage", {"chat_id": chat_id, "text": out})
                 elif chat_id and data == "stt":
                     call("sendMessage", {"chat_id": chat_id, "text": "🎧 Apna voice message bhejo, main likh kar dunga."})
                 continue
@@ -165,6 +234,23 @@ while True:
                     except Exception as e:
                         print("Voice error:", e)
                         call("sendMessage", {"chat_id": chat_id, "text": "Awaaz nahi bani, 1 minute baad phir try karo."})
+            elif low.startswith("/link"):
+                code = text[5:].replace("@GOALKING_BOT", "").strip()
+                tid = (msg.get("from") or {}).get("id")
+                try:
+                    out = bot_link(chat_id, tid, code) if code else "Aise likho: /link TUMHARA-CODE"
+                except Exception as e:
+                    print("Link error:", e)
+                    out = "Panel se jud nahi paya, thodi der baad try karo."
+                call("sendMessage", {"chat_id": chat_id, "text": out})
+            elif low.startswith("/key") or low.startswith("/balance"):
+                tid = (msg.get("from") or {}).get("id")
+                try:
+                    out = bot_key(tid) if low.startswith("/key") else bot_balance(tid)
+                except Exception as e:
+                    print("Panel error:", e)
+                    out = "Panel se jud nahi paya, thodi der baad try karo."
+                call("sendMessage", {"chat_id": chat_id, "text": out})
             elif low.startswith("/start") or low.startswith("/help"):
                 call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
             elif (msg.get("chat") or {}).get("type") == "private":
