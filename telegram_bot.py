@@ -2,6 +2,7 @@ import os, json, time, urllib.request, urllib.parse, io, subprocess, sys, tempfi
 try:
     import edge_tts
     import speech_recognition
+    import firebase_admin
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
                            "edge-tts", "SpeechRecognition", "firebase-admin"])
