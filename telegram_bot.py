@@ -1,4 +1,8 @@
-import os, json, time, urllib.request, urllib.parse, re, random
+import os, json, time, urllib.request, urllib.parse, re, random, io, subprocess, sys
+try:
+    import PIL
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
 
 TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -9,20 +13,58 @@ def call(method, payload):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
 
+def send_photo(chat_id, img_bytes, caption=""):
+    boundary = "----GOALKINGX"
+    body = b""
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat_id}\r\n".encode()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".encode()
+    body += img_bytes + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/sendPhoto", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())
+
+def edit_photo(img_bytes, style):
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    im = Image.open(io.BytesIO(img_bytes)).convert("RGB")
+    if style == "blur":
+        # background blur jaisa effect: poori photo halki blur, beech saaf
+        blurred = im.filter(ImageFilter.GaussianBlur(12))
+        w, h = im.size
+        mask = Image.new("L", (w, h), 0)
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(mask)
+        d.ellipse([w*0.18, h*0.05, w*0.82, h*0.95], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(40))
+        im = Image.composite(im, blurred, mask)
+    elif style == "bw":
+        im = ImageOps.grayscale(im).convert("RGB")
+        im = ImageEnhance.Contrast(im).enhance(1.2)
+    elif style == "warm":
+        im = ImageEnhance.Color(im).enhance(1.35)
+        im = ImageEnhance.Brightness(im).enhance(1.08)
+        im = ImageEnhance.Contrast(im).enhance(1.12)
+    else:  # auto
+        im = ImageOps.autocontrast(im, cutoff=1)
+        im = ImageEnhance.Color(im).enhance(1.25)
+        im = ImageEnhance.Brightness(im).enhance(1.06)
+        im = ImageEnhance.Sharpness(im).enhance(1.6)
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=92)
+    return out.getvalue()
+
 def search_song(query):
-    # YouTube search page se pehla video nikalo
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query + " song")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
     ids = re.findall(r'"videoId":"([A-Za-z0-9_-]{11})"', html)
     titles = re.findall(r'"title":\{"runs":\[\{"text":"([^"]+)"', html)
-    results = []
-    seen = set()
+    results, seen = [], set()
     for i, vid in enumerate(ids):
         if vid in seen: continue
         seen.add(vid)
-        title = titles[i] if i < len(titles) else "Gaana"
-        results.append((vid, title))
+        results.append((vid, titles[i] if i < len(titles) else "Gaana"))
         if len(results) >= 5: break
     return results
 
@@ -32,14 +74,16 @@ JOKES = [
     "Biwi: Suno ji, doctor ne mujhe aaram ke liye Switzerland ya Paris jaane ko kaha hai, hum kahan jayenge? Pati: Dusre doctor ke paas! 😂",
 ]
 
-HELP = ("🎵 GOALKINGX Music Bot\n"
+HELP = ("👑 GOALKINGX Bot\n"
         "━━━━━━━━━━━━\n"
-        "Gaana dhundhne ke liye likho:\n"
-        "/play gaane ka naam\n\n"
-        "Example: /play tum hi ho\n\n"
-        "Aur commands:\n"
-        "/joke - Joke suno\n"
-        "/help - Madad")
+        "📸 Photo bhejo, main edit karke dunga!\n"
+        "Photo ke saath likh sakte ho:\n"
+        "blur - background blur\n"
+        "bw - kaala safed\n"
+        "warm - rang gehra\n\n"
+        "🎵 /play gaane ka naam\n"
+        "😂 /joke - joke suno\n"
+        "ℹ️ /help - madad")
 
 offset = 0
 last_reply = {}
@@ -52,16 +96,36 @@ while True:
             offset = u["update_id"] + 1
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
-            text = (msg.get("text") or "").strip()
-            if not chat_id or not text:
+            if not chat_id:
                 continue
             if time.time() - last_reply.get(chat_id, 0) <= 2:
                 continue
+            # Photo edit
+            photos = msg.get("photo") or []
+            if photos:
+                last_reply[chat_id] = time.time()
+                caption = (msg.get("caption") or "").strip().lower()
+                style = "auto"
+                for s in ["blur", "bw", "warm"]:
+                    if s in caption: style = s
+                try:
+                    file_id = photos[-1]["file_id"]
+                    info = call("getFile", {"file_id": file_id})
+                    fpath = info["result"]["file_path"]
+                    img = urllib.request.urlopen(
+                        f"https://api.telegram.org/file/bot{TOKEN}/{fpath}", timeout=30).read()
+                    edited = edit_photo(img, style)
+                    send_photo(chat_id, edited, "✨ Edit ho gayi! 👑 GOALKINGX")
+                except Exception as e:
+                    print("Photo error:", e)
+                    call("sendMessage", {"chat_id": chat_id, "text": "Photo edit nahi ho payi, phir se bhejo."})
+                continue
+            text = (msg.get("text") or "").strip()
+            if not text:
+                continue
             last_reply[chat_id] = time.time()
-            low = text.lower()
-            # group mein /play@GOALKING_BOT bhi chale
-            low_clean = low.replace("@goalking_bot", "")
-            if low_clean.startswith("/play"):
+            low = text.lower().replace("@goalking_bot", "")
+            if low.startswith("/play"):
                 query = text[5:].replace("@GOALKING_BOT", "").strip()
                 if not query:
                     call("sendMessage", {"chat_id": chat_id, "text": "Gaane ka naam likho, jaise: /play tum hi ho"})
@@ -78,9 +142,9 @@ while True:
                 call("sendMessage", {"chat_id": chat_id,
                     "text": f"🎵 '{query}' ke gaane mile, dabakar suno:",
                     "reply_markup": {"inline_keyboard": buttons}})
-            elif low_clean.startswith("/joke"):
+            elif low.startswith("/joke"):
                 call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES)})
-            elif low_clean.startswith("/start") or low_clean.startswith("/help"):
+            elif low.startswith("/start") or low.startswith("/help"):
                 call("sendMessage", {"chat_id": chat_id, "text": HELP,
                     "reply_markup": {"inline_keyboard": [[
                         {"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}
