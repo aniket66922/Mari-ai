@@ -306,14 +306,19 @@ async function makeCustomKey(){
   }catch(e){ msg('customMsg','Custom key failed: '+e.message); }
 }
 async function makeMyKey(){
-  const exp=new Date(Date.now()+days*864e5);
-  await db.collection('users').doc(myUid).update({
-    key:genKey(),keyDays:days,
-    keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
-    keyExpires:firebase.firestore.Timestamp.fromDate(exp)
-  });
-  msg('panelMsg','New key created ✅',true);
-  loadPanel(auth.currentUser);
+  try{
+    const exp=new Date(Date.now()+days*864e5);
+    const key=genKey();
+    await db.collection('users').doc(myUid).update({
+      key,keyDays:days,
+      keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
+      keyExpires:firebase.firestore.Timestamp.fromDate(exp)
+    });
+    me.key=key;
+    $('myKey').textContent=key;
+    $('myKeyInfo').textContent='✅ Key is active • Expires: '+exp.toLocaleDateString('en-IN');
+    msg('panelMsg','New key created ✅',true);
+  }catch(e){ msg('panelMsg','Key reset failed: '+e.message); }
 }
 function canControl(u){
   if(!me||u.uid===myUid) return false;
