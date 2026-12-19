@@ -150,6 +150,51 @@ def make_qr(text):
     img.save(out, "PNG")
     return out.getvalue()
 
+# Stylish naam: GitHub ke fancy-font bot wale idea par, apna code.
+# Har style ek Unicode alphabet hai; koi bahar ki service nahi, isliye pakka chalega.
+_STYLE_RANGES = [
+    (0x1D400, 0x1D41A, 0x1D7CE, {}),          # bold
+    (0x1D468, 0x1D482, None, {}),             # bold italic
+    (0x1D4D0, 0x1D4EA, None, {}),             # bold script
+    (0x1D538, 0x1D552, 0x1D7D8,
+     {"C": "ℂ", "H": "ℍ", "N": "ℕ", "P": "ℙ", "Q": "ℚ", "R": "ℝ", "Z": "ℤ"}),
+    (0x1D504, 0x1D51E, None,
+     {"C": "ℭ", "H": "ℌ", "I": "ℑ", "R": "ℜ", "Z": "ℨ"}),   # fraktur
+    (0x1D5D4, 0x1D5EE, 0x1D7EC, {}),          # sans bold
+    (0x1D670, 0x1D68A, 0x1D7F6, {}),          # monospace
+    (0xFF21, 0xFF41, 0xFF10, {}),             # fullwidth
+]
+
+def _styled(text, upper, lower, digit, special):
+    out = []
+    for ch in text:
+        if ch in special:
+            out.append(special[ch])
+        elif "A" <= ch <= "Z":
+            out.append(chr(upper + ord(ch) - 65))
+        elif "a" <= ch <= "z":
+            out.append(chr(lower + ord(ch) - 97))
+        elif digit and "0" <= ch <= "9":
+            out.append(chr(digit + ord(ch) - 48))
+        else:
+            out.append(ch)
+    return "".join(out)
+
+def make_styles(text):
+    lines = [_styled(text, u, l, d, s) for u, l, d, s in _STYLE_RANGES]
+    circled = "".join(
+        chr(0x24B6 + ord(c) - 65) if "A" <= c <= "Z" else
+        chr(0x24D0 + ord(c) - 97) if "a" <= c <= "z" else
+        "⓪" if c == "0" else
+        chr(0x2460 + ord(c) - 49) if "1" <= c <= "9" else c
+        for c in text)
+    lines.append(circled)
+    bold = lines[0]
+    lines.append("👑 " + bold + " 👑")
+    lines.append("꧁ " + text + " ꧂")
+    lines.append("★ " + text + " ★")
+    return lines
+
 def search_song(query):
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query + " song")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -175,7 +220,8 @@ MENU = {"inline_keyboard": [
     [{"text": "🔗 Video Download", "callback_data": "dl"},
      {"text": "📸 Photo Edit", "callback_data": "photo"}],
     [{"text": "🎵 Gaana Dhundho", "callback_data": "song"},
-     {"text": "🔳 QR Code Banao", "callback_data": "qr"},
+     {"text": "🔳 QR Code Banao", "callback_data": "qr"}],
+    [{"text": "✨ Stylish Naam", "callback_data": "style"},
      {"text": "😂 Joke", "callback_data": "joke"}],
     [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
 ]}
@@ -189,6 +235,7 @@ HELP = ("👑 GOALKINGX Bot\n"
         "warm - rang gehra\n\n"
         "🔗 Video ka link bhejo, download karke dunga\n"
         "🎵 /play gaane ka naam\n"
+        "✨ /style tumhara naam - stylish naam banao\n"
         "😂 /joke - joke suno\n"
         "ℹ️ /help - madad")
 
@@ -217,6 +264,8 @@ while True:
                     call("sendMessage", {"chat_id": chat_id, "text": "🎵 Aise likho: /play tum hi ho"})
                 elif chat_id and data == "qr":
                     call("sendMessage", {"chat_id": chat_id, "text": "🔳 Aise likho: /qr tumhara naam ya number ya link"})
+                elif chat_id and data == "style":
+                    call("sendMessage", {"chat_id": chat_id, "text": "✨ Aise likho: /style GOALKINGX"})
                 elif chat_id and data == "joke":
                     call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES), "reply_markup": MENU})
                 continue
@@ -289,6 +338,17 @@ while True:
                     except Exception as e:
                         print("QR error:", e)
                         call("sendMessage", {"chat_id": chat_id, "text": "QR nahi bana, phir try karo."})
+            elif low.startswith("/style"):
+                style_text = text[6:].replace("@GOALKING_BOT", "").strip()
+                if not style_text:
+                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /style GOALKINGX"})
+                elif len(style_text) > 30:
+                    call("sendMessage", {"chat_id": chat_id, "text": "Naam chhota likho, 30 akshar tak."})
+                else:
+                    styles = "\n\n".join(make_styles(style_text))
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": "✨ Stylish naam taiyaar! Jo pasand aaye, use dabakar copy kar lo:\n\n"
+                                + styles + "\n\n👑 GOALKINGX"})
             elif low.startswith("/joke"):
                 call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES)})
             elif low.startswith("/start") or low.startswith("/help"):
