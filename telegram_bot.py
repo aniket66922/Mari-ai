@@ -5,8 +5,10 @@ except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
 try:
     import yt_dlp
+    import yt_dlp_ejs  # YouTube ke JS challenge ke liye chahiye
 except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "yt-dlp"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "-U", "yt-dlp[default]"])
+    import yt_dlp
 
 TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -78,17 +80,41 @@ def download_link(url):
             return instagram_download(url)
         except Exception as e:
             print("IG direct fail, yt-dlp try:", e)
-    import tempfile, glob
-    tmp = tempfile.mkdtemp()
-    opts = {"outtmpl": tmp + "/%(id)s.%(ext)s", "format": "mp4[height<=720]/best[height<=720]/best",
-            "max_filesize": 45*1024*1024, "quiet": True, "no_warnings": True, "extractor_args": {"youtube": {"player_client": ["android", "web"]}}}
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info(url, download=True)
-        path = ydl.prepare_filename(info)
-    if not os.path.exists(path):
-        files = glob.glob(tmp + "/*")
-        path = files[0] if files else None
-    return path, (info.get("title") or "Video")[:80]
+    import tempfile, glob, shutil
+    # YouTube ab JS runtime maangta hai; runner par node hota hai, deno nahi.
+    # Default sirf deno on hota hai, isliye node alag se on karna padta hai.
+    runtimes = {}
+    if shutil.which("node"):
+        runtimes["node"] = {}
+    if shutil.which("deno"):
+        runtimes["deno"] = {}
+    last_error = None
+    # Ek client block ho toh dusra try karo, ek saath sab nahi.
+    for clients in (["android"], ["ios"], ["tv"], ["mweb"], ["web"], None):
+        tmp = tempfile.mkdtemp()
+        opts = {"outtmpl": tmp + "/%(id)s.%(ext)s",
+                "format": "mp4[height<=720]/best[height<=720]/best",
+                "max_filesize": 45*1024*1024, "quiet": True, "no_warnings": True,
+                "socket_timeout": 30, "retries": 2,
+                "remote_components": ["ejs:github"]}
+        if runtimes:
+            opts["js_runtimes"] = runtimes
+        if clients:
+            opts["extractor_args"] = {"youtube": {"player_client": clients}}
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                path = ydl.prepare_filename(info)
+            if not os.path.exists(path):
+                files = [f for f in glob.glob(tmp + "/*") if not f.endswith(".part")]
+                path = files[0] if files else None
+            if path and os.path.getsize(path) > 0:
+                return path, (info.get("title") or "Video")[:80]
+            last_error = Exception("download khaali aaya")
+        except Exception as e:
+            last_error = e
+            print("Download try fail", clients, ":", str(e)[:200])
+    raise last_error or Exception("download fail")
 
 
 def instagram_download(url):
