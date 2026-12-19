@@ -157,6 +157,31 @@ async function ensureProfile(user){
   return profile;
 }
 
+async function makeReferral(){
+  try{
+    const code = 'GKX-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+    await db.collection('referrals').doc(code).set({
+      uid: myUid, giverUid: myUid, username: me.username, role: me.role,
+      used: false, usedBy: '', usedByName: '',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    lastRef = code;
+    $('myRef').textContent = code;
+    msg('panelMsg','Nayi referral key ban gayi ✅',true);
+    loadRefList();
+  }catch(e){ msg('panelMsg','Referral key nahi bani: '+e.message); }
+}
+async function loadRefList(){
+  try{
+    const snap = await db.collection('referrals').where('giverUid','==',myUid).get();
+    const rows = snap.docs.map(d=>Object.assign({code:d.id}, d.data()))
+      .sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0))
+      .slice(0,10);
+    $('refList').innerHTML = rows.length
+      ? rows.map(r=>r.code+' — '+(r.used?'✅ use ho gayi ('+(r.usedByName||'')+')':'🟢 baki hai')).join('<br>')
+      : 'Abhi koi referral key nahi nikali';
+  }catch(e){ $('refList').textContent=''; }
+}
 async function login(){
   const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
   try{
