@@ -46,17 +46,18 @@ def _voice_edge(text):
             if part["type"] == "audio":
                 buf.write(part["data"])
         return buf.getvalue()
-    data = asyncio.run(run())
+    data = asyncio.run(asyncio.wait_for(run(), timeout=25))
     if len(data) < 1000:
         raise Exception("voice khaali aayi")
     return data
 
 def make_voice(text):
+    # Pehle ladki ki naram Hindi awaaz (Swara), band ho toh Google wali.
     try:
-        return _voice_google(text)
-    except Exception as e:
-        print("Google voice fail, edge try:", e)
         return _voice_edge(text)
+    except Exception as e:
+        print("Edge voice fail, google try:", e)
+        return _voice_google(text)
 
 def send_audio(chat_id, mp3_bytes, caption=""):
     boundary = "----GOALKINGX"
