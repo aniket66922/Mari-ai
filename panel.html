@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOALKINGX - Panel</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0a0a0f;color:#fff;min-height:100vh;padding:24px 14px}
+.brand{text-align:center;color:#8b93ff;font-weight:bold;letter-spacing:3px}
+.top{text-align:center;margin:14px 0 20px}
+.top h1{font-size:30px;margin-bottom:8px}
+.top p{color:#9ca3af}
+.card{background:#12121a;border:1px solid #262633;border-radius:18px;padding:24px 18px;max-width:560px;margin:0 auto 16px}
+.card h2{font-size:22px;margin-bottom:12px;text-align:center}
+.sub{text-align:center;color:#9ca3af;margin-bottom:16px;line-height:1.5}
+input,select{width:100%;background:#0a0a0f;border:1px solid #2a2a35;color:#fff;padding:14px;border-radius:10px;margin-bottom:12px;font-size:16px;outline:none}
+button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;padding:14px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;margin-bottom:10px}
+.ghost{background:transparent;color:#8b93ff;border:1px solid #8b93ff}
+.danger{background:transparent;color:#ff6b6b;border:1px solid #ff6b6b}
+.msg{min-height:20px;text-align:center;color:#ff6b6b;font-size:14px;margin:6px 0}
+.ok{color:#4ade80}
+.hidden{display:none}
+.key{background:#0a0a0f;border:1px dashed #8b93ff;border-radius:10px;padding:14px;text-align:center;font-size:17px;letter-spacing:1px;word-break:break-all;margin:10px 0 6px}
+.note{text-align:center;color:#9ca3af;font-size:14px;margin:6px 0 12px;line-height:1.6}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#2a2a45;color:#a5b4ff;font-size:13px;font-weight:bold}
+.badge.blocked{background:#4a3517;color:#ffb020}
+.badge.banned{background:#4a1717;color:#ff6b6b}
+.user{border:1px solid #262633;border-radius:14px;padding:14px;margin-bottom:12px;background:#0d0d14}
+.user .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.user .name{font-size:18px;font-weight:bold;word-break:break-all}
+.user .meta{color:#9ca3af;font-size:14px;line-height:1.7;margin-top:6px;word-break:break-all}
+details{position:relative}
+summary{list-style:none;cursor:pointer;font-size:24px;padding:0 8px;color:#a5b4ff}
+summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:34px;background:#1a1a28;border:1px solid #2c2c3a;border-radius:12px;padding:8px;min-width:210px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.menu button{margin:4px 0;padding:11px;font-size:15px;text-align:left}
+.days{display:flex;gap:8px;margin-bottom:12px}
+.days button{background:#1c1c28;color:#fff;font-size:15px;padding:12px;margin:0}
+.days button.sel{background:linear-gradient(90deg,#7c83ff,#a5b4ff);color:#10101a}
+</style>
+</head>
+<body>
+<div class="brand">👑 GOALKINGX</div>
+<div class="top">
+  <h1 id="title">Panel</h1>
+  <p id="subtitle">Login karo</p>
+</div>
+
+<div class="card" id="loginBox">
+  <h2>🛡️ Panel Login</h2>
+  <p class="sub">Apna username aur password likho.</p>
+  <input id="user" placeholder="Username">
+  <div style="position:relative">
+    <input id="pass" type="password" placeholder="Password" style="padding-right:52px">
+    <button type="button" onclick="togglePass('pass',this)" style="position:absolute;right:6px;top:5px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button>
+  </div>
+  <p class="note" id="capQ"></p>
+  <input id="cap" type="number" placeholder="Captcha ka jawab">
+  <p class="msg" id="loginMsg"></p>
+  <button onclick="login()">Login</button>
+  <button class="ghost" onclick="location.href='goalkingx.html'">Account Banao</button>
+</div>
+
+<div id="panelBox" class="hidden">
+  <div class="card">
+    <h2 id="welcome"></h2>
+    <p class="note" id="myInfo"></p>
+    <p class="note">Mera Referral Code</p>
+    <div class="key" id="myRef">-</div>
+    <button class="ghost" onclick="copyText(myRefCode,'Referral code copy ho gaya ✅')">Referral Code Copy Karo</button>
+    <p class="note" style="margin-top:16px">Meri Key</p>
+    <div class="key" id="myKey">Key nahi bani</div>
+    <p class="note" id="myKeyInfo"></p>
+    <div class="days">
+      <button id="d1" onclick="setDays(1)">1 Din</button>
+      <button id="d7" class="sel" onclick="setDays(7)">7 Din</button>
+      <button id="d30" onclick="setDays(30)">30 Din</button>
+    </div>
+    <button onclick="makeMyKey()">🔑 Free Key Banao / Reset</button>
+    <button class="ghost" id="copyKeyBtn" onclick="copyText(me && me.key || '','Key copy ho gayi ✅')">Key Copy Karo</button>
+    <p class="msg ok" id="panelMsg"></p>
+    <button class="ghost" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="card" id="usersCard">
+    <h2>👥 Users</h2>
+    <p class="sub" id="usersSub"></p>
+    <div id="usersList"></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBEckntBYBLrjiTF_dQwaKgVB_Dk27Kh8k",
+  authDomain: "goalkingx-aa016.firebaseapp.com",
+  projectId: "goalkingx-aa016",
+  storageBucket: "goalkingx-aa016.firebasestorage.app",
+  messagingSenderId: "426097194599",
+  appId: "1:426097194599:web:3eec4282983f11d72f46c2"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const $ = id => document.getElementById(id);
+const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
+const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
+const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
+let me = null, myUid = null, myRefCode = '', days = 7, capAns = 0, allUsers = [];
+
+function msg(id,t,ok){ const e=$(id); e.textContent=t; e.classList.toggle('ok',!!ok); }
+function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
+function newCaptcha(){
+  const a=2+Math.floor(Math.random()*8), b=2+Math.floor(Math.random()*8);
+  capAns=a+b; $('capQ').textContent='Captcha: '+a+' + '+b+' = ?'; $('cap').value='';
+}
+function copyText(t,okMsg){
+  if(!t) return msg('panelMsg','Copy karne ke liye kuch nahi hai');
+  navigator.clipboard.writeText(t); msg('panelMsg',okMsg,true);
+}
+function genKey(){
+  const part=()=>Math.random().toString(36).slice(2,6).toUpperCase();
+  return 'GKX-'+part()+'-'+part()+'-'+part()+'-'+part();
+}
+function genRef(u){
+  return (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase() || 'GKX') +
+         Math.random().toString(36).slice(2,6).toUpperCase();
+}
+function fmtDate(ts){
+  if(!ts) return '-';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return d.toLocaleDateString('en-IN') + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+function keyState(u){
+  if(!u.key) return 'Key nahi bani';
+  const exp = u.keyExpires && u.keyExpires.toDate ? u.keyExpires.toDate() : null;
+  if(exp && exp < new Date()) return '⏰ Key khatam ho gayi';
+  return '✅ Key chal rahi hai';
+}
+
+async function ensureProfile(user){
+  const ref = db.collection('users').doc(user.uid);
+  const snap = await ref.get();
+  if (snap.exists) return snap.data();
+  const username = (localStorage.getItem('gkx_login') || user.email.split('@')[0]).toLowerCase();
+  if (username !== 'malik.ang') return null;
+  const code = genRef(username);
+  const profile = {
+    username, role:'owner', status:'active', referralCode:code, referredBy:'',
+    key:'', keyDays:0, keyCreated:null, keyExpires:null,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  await ref.set(profile);
+  await db.collection('referrals').doc(code).set({uid:user.uid, username, role:'owner'});
+  return profile;
+}
+
+async function login(){
+  if(parseInt($('cap').value,10)!==capAns){ msg('loginMsg','Captcha galat hai'); newCaptcha(); return; }
+  const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
+  try{
+    localStorage.setItem('gkx_login',u);
+    await auth.signInWithEmailAndPassword(emailOf(u),p);
+  }catch(e){
+    msg('loginMsg','Username ya password galat hai'); newCaptcha();
+  }
+}
+async function logout(){ await auth.signOut(); location.reload(); }
+function setDays(d){ days=d; [1,7,30].forEach(x=>$('d'+x).classList.toggle('sel',x===d)); }
+
+async function makeMyKey(){
+  const exp = new Date(Date.now()+days*864e5);
+  await db.collection('users').doc(myUid).update({
+    key: genKey(), keyDays: days,
+    keyCreated: firebase.firestore.FieldValue.serverTimestamp(),
+    keyExpires: firebase.firestore.Timestamp.fromDate(exp)
+  });
+  msg('panelMsg','Nayi key ban gayi ✅',true);
+  await loadPanel(auth.currentUser);
+}
+
+function canControl(u){
+  if(!me || u.uid===myUid) return false;
+  if(RANKS[me.role] > RANKS[u.role]) return true;
+  if(me.role==='reseller' && u.referredBy===me.referralCode && u.role==='user') return true;
+  return false;
+}
+function visibleUsers(){
+  return allUsers.filter(u=>{
+    if(u.uid===myUid) return false;
+    if(RANKS[me.role] >= 3) return RANKS[u.role] < RANKS[me.role];
+    if(me.role==='reseller') return u.referredBy===me.referralCode;
+    return false;
+  }).sort((a,b)=>RANKS[b.role]-RANKS[a.role]);
+}
+
+async function act(uid, action){
+  const u = allUsers.find(x=>x.uid===uid);
+  if(!u) return;
+  const ref = db.collection('users').doc(uid);
+  try{
+    if(action==='block') await ref.update({status:'blocked'});
+    else if(action==='unblock' || action==='unban') await ref.update({status:'active'});
+    else if(action==='ban') await ref.update({status:'banned'});
+    else if(action==='keyreset'){
+      const d = parseInt(prompt(u.username+' ki nayi key kitne din ki?','30'),10);
+      if(!d || d<1) return;
+      await ref.update({
+        key: genKey(), keyDays:d,
+        keyCreated: firebase.firestore.FieldValue.serverTimestamp(),
+        keyExpires: firebase.firestore.Timestamp.fromDate(new Date(Date.now()+d*864e5))
+      });
+    }
+    else if(action==='keyoff'){
+      await ref.update({key:'', keyDays:0, keyExpires:null});
+    }
+    else if(action.startsWith('role:')){
+      const role = action.slice(5);
+      await ref.update({role});
+      if(u.referralCode) await db.collection('referrals').doc(u.referralCode).update({role}).catch(()=>{});
+    }
+    msg('panelMsg','Ho gaya ✅',true);
+    await loadPanel(auth.currentUser);
+  }catch(e){
+    msg('panelMsg','Nahi hua: '+e.message);
+  }
+}
+
+function userCard(u){
+  const ctrl = canControl(u);
+  const roles = Object.keys(RANKS).filter(r=>RANKS[r]<RANKS[me.role] && r!==u.role);
+  let menu = '';
+  if(ctrl){
+    menu = '<details><summary>⋮</summary><div class="menu">'
+      + (u.status!=='blocked' ? '<button class="ghost" onclick="act(\''+u.uid+'\',\'block\')">🚫 Block Karo</button>'
+                               : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✅ Unblock Karo</button>')
+      + (u.status!=='banned' ? '<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⛔ Ban Karo</button>'
+                              : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Ban Hatao</button>')
+      + '<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Key Reset Karo</button>'
+      + '<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Key Band Karo</button>'
+      + roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+' Banao</button>').join('')
+      + '</div></details>';
+  }
+  return '<div class="user"><div class="row"><div>'
+    + '<div class="name">'+u.username+'</div>'
+    + '<span class="badge '+(u.status!=='active'?u.status:'')+'">'+LABELS[u.role]+' • '+u.status+'</span>'
+    + '</div>'+menu+'</div>'
+    + '<div class="meta">'
+    + 'Referral code: '+(u.referralCode||'-')+'<br>'
+    + 'Kiske code se bana: '+(u.referredBy||'-')+'<br>'
+    + 'Key: '+(u.key||'nahi bani')+'<br>'
+    + keyState(u)+(u.keyExpires?' • Khatam: '+fmtDate(u.keyExpires):'')+'<br>'
+    + 'Account bana: '+fmtDate(u.createdAt)
+    + '</div></div>';
+}
+
+async function loadPanel(user){
+  myUid = user.uid;
+  me = await ensureProfile(user);
+  if(!me){
+    msg('loginMsg','Tumhara profile nahi mila. Referral code se naya account banao.');
+    await auth.signOut(); return;
+  }
+  if(me.status==='blocked' || me.status==='banned'){
+    msg('loginMsg', me.status==='banned' ? 'Tumhara account ban hai' : 'Tumhara account block hai');
+    await auth.signOut(); return;
+  }
+  myRefCode = me.referralCode || '';
+  $('loginBox').classList.add('hidden');
+  $('panelBox').classList.remove('hidden');
+  $('title').textContent = LABELS[me.role].replace(/^\S+\s/,'') + ' Panel';
+  $('subtitle').textContent = 'GOALKINGX control';
+  $('welcome').textContent = 'Namaste, ' + me.username;
+  $('myInfo').innerHTML = '<span class="badge">'+LABELS[me.role]+'</span>';
+  $('myRef').textContent = myRefCode || '-';
+  $('myKey').textContent = me.key || 'Key nahi bani';
+  $('myKeyInfo').textContent = me.key ? keyState(me)+' • Khatam: '+fmtDate(me.keyExpires) : 'Neeche din chun kar key banao';
+
+  if(me.role==='user'){
+    $('usersCard').classList.add('hidden');
+    return;
+  }
+  $('usersCard').classList.remove('hidden');
+  try{
+    const snap = await db.collection('users').get();
+    allUsers = snap.docs.map(d=>Object.assign({uid:d.id}, d.data()));
+  }catch(e){
+    allUsers = [];
+    $('usersSub').textContent = 'Users nahi dikhe: '+e.message;
+  }
+  const list = visibleUsers();
+  $('usersSub').textContent = list.length + ' user tumhare control mein hain. 3 dot ⋮ dabakar control karo.';
+  $('usersList').innerHTML = list.length ? list.map(userCard).join('')
+    : '<p class="note">Abhi koi user nahi hai. Apna referral code do, usse account banega to yahan dikhega.</p>';
+}
+
+newCaptcha();
+auth.onAuthStateChanged(user=>{
+  if(user) loadPanel(user).catch(e=>msg('loginMsg','Error: '+e.message));
+});
+</script>
+</body>
+</html>

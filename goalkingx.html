@@ -50,7 +50,7 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
   <input id="suser" placeholder="Username">
   <div style="position:relative"><input id="spass" type="password" placeholder="Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'spass\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
   <div style="position:relative"><input id="spass2" type="password" placeholder="Confirm Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'spass2\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
-  <input id="sref" placeholder="Referral Code (Optional)">
+  <input id="sref" placeholder="Referral Code (Zaroori hai)">
   <p class="msg" id="signupMsg"></p>
   <button onclick="signup()">Register</button>
   <p class="switch">Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
@@ -77,6 +77,7 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
 <div class="footer"><span>About</span><span>Contact</span><span>Privacy Policy</span><span>Terms of Service</span></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 function showRegister(){
   loginBox.classList.add('hidden'); registerBox.classList.remove('hidden');
@@ -101,6 +102,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+const db = firebase.firestore();
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 
 let days=7, capAns=0;
@@ -112,16 +114,30 @@ function msg(id,t,ok){const e=$(id);e.textContent=t;e.classList.toggle('ok',!!ok
 function newCaptcha(){const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);capAns=a+b;$('capQ').textContent='Captcha: '+a+' + '+b+' = ?';$('cap').value='';}
 function togglePass(id,btn){const e=$(id);e.type=e.type==='password'?'text':'password';btn.textContent=e.type==='password'?'👁️':'🙈';}
 async function signup(){
-  const u=$('suser').value.trim(),p=$('spass').value,p2=$('spass2').value;
+  const u=$('suser').value.trim().toLowerCase(),p=$('spass').value,p2=$('spass2').value,ref=$('sref').value.trim().toUpperCase();
   if(!u||p.length<6)return msg('signupMsg','Username aur 6+ akshar ka password likho');
   if(p!==p2)return msg('signupMsg','Dono password ek jaise nahi hain');
+  const isOwner = u==='malik.ang';
+  if(!isOwner && !ref)return msg('signupMsg','Bina referral code ke account nahi banega');
   try{
-    await auth.createUserWithEmailAndPassword(emailOf(u),p);
-    msg('signupMsg','Account ban gaya! Ab login karo',true);
-    await auth.signOut();
-    setTimeout(showLogin,900);
+    if(!isOwner){
+      const rSnap = await db.collection('referrals').doc(ref).get();
+      if(!rSnap.exists)return msg('signupMsg','Referral code galat hai');
+    }
+    const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
+    const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
+    const role = isOwner ? 'owner' : 'user';
+    await db.collection('users').doc(cred.user.uid).set({
+      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref,
+      key:'', keyDays:0, keyCreated:null, keyExpires:null,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection('referrals').doc(code).set({uid:cred.user.uid, username:u, role});
+    localStorage.setItem('gkx_login',u);
+    msg('signupMsg','Account ban gaya! Panel khul raha hai',true);
+    setTimeout(()=>location.href='panel.html',800);
   }catch(e){
-    msg('signupMsg', e.code==='auth/email-already-in-use' ? 'Ye username pehle se hai, login karo' : 'Account nahi bana, dobara try karo');
+    msg('signupMsg', e.code==='auth/email-already-in-use' ? 'Ye username pehle se hai, login karo' : 'Account nahi bana: '+e.message);
   }
 }
 async function login(){
@@ -130,7 +146,7 @@ async function login(){
   try{
     await auth.signInWithEmailAndPassword(emailOf(u),p);
     localStorage.setItem('gkx_login',u);
-    showPanel(u);
+    location.href='panel.html';
   }catch(e){
     msg('loginMsg','Username ya password galat hai');
     newCaptcha();
@@ -153,12 +169,7 @@ function makeKey(){
 }
 function copyKey(){navigator.clipboard.writeText($('keyText').textContent);msg('panelMsg','Key copy ho gayi ✅',true);}
 newCaptcha();
-auth.onAuthStateChanged(user=>{
-  if(user){
-    const u=localStorage.getItem('gkx_login')||user.email.split('@')[0];
-    showPanel(u);
-  }
-});
+auth.onAuthStateChanged(user=>{ if(user) location.href='panel.html'; });
 </script>
 </body>
 </html>
