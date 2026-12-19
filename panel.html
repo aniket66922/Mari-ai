@@ -38,10 +38,39 @@ summary::-webkit-details-marker{display:none}
 .days{display:flex;gap:8px;margin-bottom:12px}
 .days button{background:#1c1c28;color:#fff;font-size:15px;padding:12px;margin:0}
 .days button.sel{background:linear-gradient(90deg,#7c83ff,#a5b4ff);color:#10101a}
+
+#menuBtn{position:fixed;top:14px;left:14px;width:46px;height:46px;border-radius:12px;background:#1a1a28;color:#fff;font-size:22px;border:1px solid #2c2c3a;z-index:20;padding:0;margin:0}
+#drawer{position:fixed;top:0;left:-300px;width:280px;max-width:85vw;height:100vh;background:#101018;border-right:1px solid #262633;z-index:30;transition:left .25s;padding:22px 16px;overflow-y:auto}
+#drawer.open{left:0}
+#drawer h3{font-size:20px;margin-bottom:6px}
+#drawer .who{color:#9ca3af;font-size:14px;margin-bottom:18px}
+#drawer button{display:block;width:100%;text-align:left;background:transparent;color:#fff;border:none;padding:13px 10px;font-size:16px;border-radius:10px;margin:2px 0}
+#drawer button:active{background:#1c1c28}
+#drawer .sec{color:#9ca3af;font-size:13px;margin:16px 10px 6px;letter-spacing:1px}
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:25;display:none}
+#shade.open{display:block}
+.groupTitle{font-size:18px;margin:18px 0 10px}
 </style>
 </head>
 <body>
-<div class="brand">👑 GOALKINGX</div>
+<button id="menuBtn" onclick="toggleDrawer()">☰</button>
+<div id="shade" onclick="toggleDrawer()"></div>
+<div id="drawer">
+  <h3>👑 GOALKINGX</h3>
+  <div class="who" id="drawerWho">Panel</div>
+  <button onclick="goSection('top')">🏠 Dashboard</button>
+  <button onclick="goSection('refSection')">🎟️ Referral Key</button>
+  <button onclick="goSection('myKey')">🔑 Meri Key</button>
+  <div class="sec">LOG</div>
+  <button onclick="filterRole('all')">👥 Sab Log <span id="cAll"></span></button>
+  <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
+  <button onclick="filterRole('admin')">🛡️ Admin <span id="cAdmin"></span></button>
+  <button onclick="filterRole('reseller')">🏪 Reseller <span id="cReseller"></span></button>
+  <button onclick="filterRole('user')">👤 User <span id="cUser"></span></button>
+  <div class="sec">ACCOUNT</div>
+  <button onclick="logout()">🚪 Logout</button>
+</div>
+<div class="brand" id="top">👑 GOALKINGX</div>
 <div class="top">
   <h1 id="title">Panel</h1>
   <p id="subtitle">Login karo</p>
@@ -112,7 +141,7 @@ const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
 const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
-let me = null, myUid = null, myRefCode = '', lastRef = '', days = 7, capAns = 0, allUsers = [];
+let me = null, myUid = null, myRefCode = '', lastRef = '', days = 7, capAns = 0, allUsers = [], roleFilter = 'all';
 
 function msg(id,t,ok){ const e=$(id); e.textContent=t; e.classList.toggle('ok',!!ok); }
 function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
@@ -181,6 +210,34 @@ async function loadRefList(){
       ? rows.map(r=>r.code+' — '+(r.used?'✅ use ho gayi ('+(r.usedByName||'')+')':'🟢 baki hai')).join('<br>')
       : 'Abhi koi referral key nahi nikali';
   }catch(e){ $('refList').textContent=''; }
+}
+function toggleDrawer(){
+  $('drawer').classList.toggle('open');
+  $('shade').classList.toggle('open');
+}
+function goSection(id){
+  toggleDrawer();
+  const e=$(id); if(e) e.scrollIntoView({behavior:'smooth'});
+}
+function filterRole(r){
+  roleFilter=r; toggleDrawer(); renderUsers();
+  const e=$('usersCard'); if(e) e.scrollIntoView({behavior:'smooth'});
+}
+function renderUsers(){
+  const list = visibleUsers().filter(u=>roleFilter==='all' || u.role===roleFilter);
+  const groups = ['superadmin','admin','reseller','user'];
+  let html='';
+  groups.forEach(g=>{
+    const rows=list.filter(u=>u.role===g);
+    if(rows.length) html += '<div class="groupTitle">'+LABELS[g]+' ('+rows.length+')</div>' + rows.map(userCard).join('');
+  });
+  $('usersList').innerHTML = html || '<p class="note">Is level par abhi koi nahi hai.</p>';
+  const all=visibleUsers();
+  $('cAll').textContent='('+all.length+')';
+  $('cSuper').textContent='('+all.filter(u=>u.role==='superadmin').length+')';
+  $('cAdmin').textContent='('+all.filter(u=>u.role==='admin').length+')';
+  $('cReseller').textContent='('+all.filter(u=>u.role==='reseller').length+')';
+  $('cUser').textContent='('+all.filter(u=>u.role==='user').length+')';
 }
 async function login(){
   const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
@@ -297,6 +354,7 @@ async function loadPanel(user){
   $('title').textContent = LABELS[me.role].replace(/^\S+\s/,'') + ' Panel';
   $('subtitle').textContent = 'GOALKINGX control';
   $('welcome').textContent = 'Namaste, ' + me.username;
+  $('drawerWho').textContent = me.username + ' • ' + LABELS[me.role];
   $('myInfo').innerHTML = '<span class="badge">'+LABELS[me.role]+'</span>';
   if(me.role==='user'){ $('refSection').classList.add('hidden'); } else { loadRefList(); }
 
@@ -315,9 +373,8 @@ async function loadPanel(user){
     $('usersSub').textContent = 'Users nahi dikhe: '+e.message;
   }
   const list = visibleUsers();
-  $('usersSub').textContent = list.length + ' user tumhare control mein hain. 3 dot ⋮ dabakar control karo.';
-  $('usersList').innerHTML = list.length ? list.map(userCard).join('')
-    : '<p class="note">Abhi koi user nahi hai. Apna referral code do, usse account banega to yahan dikhega.</p>';
+  $('usersSub').textContent = list.length + ' log tumhare control mein hain. Har naam ke side 3 dot ⋮ dabakar sab control karo.';
+  renderUsers();
 }
 
 auth.onAuthStateChanged(user=>{
