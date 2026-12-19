@@ -3,6 +3,10 @@ try:
     import PIL
 except ImportError:
     subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
+try:
+    import yt_dlp
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "yt-dlp"])
 
 TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -54,6 +58,33 @@ def edit_photo(img_bytes, style):
     im.save(out, "JPEG", quality=92)
     return out.getvalue()
 
+
+def send_video(chat_id, path, caption=""):
+    boundary = "----GOALKINGX"
+    data = open(path, "rb").read()
+    body = b""
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat_id}\r\n".encode()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode()
+    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"video\"; filename=\"video.mp4\"\r\nContent-Type: video/mp4\r\n\r\n".encode()
+    body += data + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/sendVideo", data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())
+
+def download_link(url):
+    import tempfile, glob
+    tmp = tempfile.mkdtemp()
+    opts = {"outtmpl": tmp + "/%(id)s.%(ext)s", "format": "mp4[height<=720]/best[height<=720]/best",
+            "max_filesize": 45*1024*1024, "quiet": True, "no_warnings": True}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+        path = ydl.prepare_filename(info)
+    if not os.path.exists(path):
+        files = glob.glob(tmp + "/*")
+        path = files[0] if files else None
+    return path, (info.get("title") or "Video")[:80]
+
 def search_song(query):
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query + " song")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -81,6 +112,7 @@ HELP = ("👑 GOALKINGX Bot\n"
         "blur - background blur\n"
         "bw - kaala safed\n"
         "warm - rang gehra\n\n"
+        "🔗 Video ka link bhejo, download karke dunga\n"
         "🎵 /play gaane ka naam\n"
         "😂 /joke - joke suno\n"
         "ℹ️ /help - madad")
@@ -125,7 +157,18 @@ while True:
                 continue
             last_reply[chat_id] = time.time()
             low = text.lower().replace("@goalking_bot", "")
-            if low.startswith("/play"):
+            if low.startswith("http://") or low.startswith("https://"):
+                call("sendMessage", {"chat_id": chat_id, "text": "⏳ Download ho raha hai, ruko..."})
+                try:
+                    path, title = download_link(text.split()[0])
+                    if path and os.path.getsize(path) < 49*1024*1024:
+                        send_video(chat_id, path, "✅ " + title + "\n👑 GOALKINGX")
+                    else:
+                        call("sendMessage", {"chat_id": chat_id, "text": "Video bahut badi hai, chhoti video ka link bhejo."})
+                except Exception as e:
+                    print("Download error:", e)
+                    call("sendMessage", {"chat_id": chat_id, "text": "Ye link download nahi ho paya. YouTube, Instagram ya Facebook ka link try karo."})
+            elif low.startswith("/play"):
                 query = text[5:].replace("@GOALKING_BOT", "").strip()
                 if not query:
                     call("sendMessage", {"chat_id": chat_id, "text": "Gaane ka naam likho, jaise: /play tum hi ho"})
