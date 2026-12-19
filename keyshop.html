@@ -78,6 +78,7 @@ summary::-webkit-details-marker{display:none}
   <button onclick="showPage('mykey')">🔑 My Key</button>
   <button onclick="showPage('recent')">🕐 Recent 10 Key</button>
   <button onclick="showPage('network')">🌐 Referral Network</button>
+  <button onclick="showPage('balance')">💰 My Balance</button>
   <div class="sec">LOG</div>
   <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
   <button onclick="filterRole('admin')">🛡️ Admin <span id="cAdmin"></span></button>
@@ -183,6 +184,14 @@ summary::-webkit-details-marker{display:none}
     </div>
   </div>
 
+  <div class="page hidden" id="page-balance">
+    <div class="card">
+      <h2>💰 My Balance</h2>
+      <div class="key" id="balanceAmt">50</div>
+      <p class="note">1 day key = 1 balance<br>Referral key = 1 balance<br>Balance khatam to key nahi banegi.<br>Upar wala tumhe balance de sakta hai.</p>
+    </div>
+  </div>
+
   <div class="page hidden" id="page-users">
     <div class="card">
       <h2>👥 People</h2>
@@ -271,6 +280,7 @@ function setDays(d){ days=d; [1,7,30].forEach(x=>$('d'+x).classList.toggle('sel'
 
 async function makeReferral(){
   try{
+    if(myBalance()<1) return msg('refMsg','Balance khatam hai, upar wale se balance mango');
     const target=$('refLevel').value;
     if(!target) return msg('refMsg','Set the level first');
     if(RANKS[target]>=RANKS[me.role]) return msg('refMsg','You can only give a level below your own');
@@ -280,6 +290,9 @@ async function makeReferral(){
       used:false,usedBy:'',usedByName:'',
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
+    me.balance=myBalance()-1;
+    await db.collection('users').doc(myUid).update({balance:me.balance});
+    $('balanceAmt').textContent=me.balance;
     lastRef=code;
     $('myRef').textContent=code;
     msg('refMsg',LABELS[target]+' referral key created ✅',true);
@@ -302,14 +315,17 @@ async function makeCustomKey(){
   try{
     const name=($('customText').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'GKX').slice(0,12);
     const d=Math.max(1,parseInt($('customDays').value,10)||30);
+    if(myBalance()<d) return msg('customMsg','Balance kam hai. Chahiye '+d+', hai '+myBalance());
     const key='GKX-'+name+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
     const exp=new Date(Date.now()+d*864e5);
+    me.balance=myBalance()-d;
     await db.collection('users').doc(myUid).update({
+      balance:me.balance,
       key,keyDays:d,
       keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
       keyExpires:firebase.firestore.Timestamp.fromDate(exp)
     });
-    lastCustom=key; me.key=key;
+    lastCustom=key; me.key=key; $('balanceAmt').textContent=me.balance;
     $('customKey').textContent=key;
     $('customInfo').textContent=d+' day key, valid till '+exp.toLocaleDateString('en-IN')+' ';
     msg('customMsg','Custom key created ✅',true);
@@ -318,14 +334,17 @@ async function makeCustomKey(){
 }
 async function makeMyKey(){
   try{
+    if(myBalance()<days) return msg('panelMsg','Balance kam hai. Chahiye '+days+', hai '+myBalance());
     const exp=new Date(Date.now()+days*864e5);
     const key=genKey();
+    me.balance=myBalance()-days;
     await db.collection('users').doc(myUid).update({
+      balance:me.balance,
       key,keyDays:days,
       keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
       keyExpires:firebase.firestore.Timestamp.fromDate(exp)
     });
-    me.key=key;
+    me.key=key; $('balanceAmt').textContent=me.balance;
     $('myKey').textContent=key;
     $('myKeyInfo').textContent='✅ Key is active • Expires: '+exp.toLocaleDateString('en-IN');
     msg('panelMsg','New key created ✅',true);
@@ -361,6 +380,7 @@ function renderNetwork(){
   const html=tree(myUid,0);
   $('networkList').innerHTML=html||'<p class="note">No one in your network yet. Generate a referral key and invite your first person.</p>';
 }
+function myBalance(){ return (me && typeof me.balance==='number') ? me.balance : 50; }
 function canControl(u){
   if(!me||u.uid===myUid) return false;
   if(RANKS[me.role]>RANKS[u.role]) return true;
@@ -391,6 +411,11 @@ async function act(uid,action){
     }
     else if(action==='keyoff') await ref.update({key:'',keyDays:0,keyExpires:null});
     else if(action==='bankey') await ref.update({key:'',keyDays:0,keyExpires:null,status:'blocked'});
+    else if(action==='addbalance'){
+      const amt=parseInt(prompt(u.username+' ko kitna balance dein?','50'),10);
+      if(!amt||amt<1) return;
+      await ref.update({balance:((typeof u.balance==='number')?u.balance:50)+amt});
+    }
     else if(action.startsWith('role:')) await ref.update({role:action.slice(5)});
     loadPanel(auth.currentUser);
   }catch(e){ alert('Failed: '+e.message); }
@@ -408,6 +433,7 @@ function userCard(u){
       +'<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Reset Key</button>'
       +'<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Disable Key</button>'
       +'<button class="danger" onclick="act(\''+u.uid+'\',\'bankey\')">🚫 Ban Key + Block</button>'
+      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'addbalance\')">💰 Add Balance</button>'
       +roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+'</button>').join('')
       +'</div></details>';
   }
@@ -463,6 +489,7 @@ async function loadPanel(user){
   $('subtitle').textContent='GOALKINGX control';
   $('drawerWho').textContent=me.username+' • '+LABELS[me.role];
   $('helloName').textContent=me.username;
+  $('balanceAmt').textContent=myBalance();
   $('myKey').textContent=me.key||'No key yet';
   $('myKeyInfo').textContent=me.key?keyState(me)+' • Expires: '+fmtDate(me.keyExpires):'Choose days below and create a key';
   const levels=Object.keys(RANKS).filter(r=>RANKS[r]<RANKS[me.role]);

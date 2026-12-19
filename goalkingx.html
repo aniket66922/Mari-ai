@@ -130,7 +130,7 @@ async function signup(){
     const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
     const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
     await db.collection('users').doc(cred.user.uid).set({
-      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref, referredByUid:giverUid,
+      username:u, role, status:'active', balance:50, referralCode:code, referredBy:isOwner?'':ref, referredByUid:giverUid,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     await db.collection('referrals').doc(code).set({uid:cred.user.uid, giverUid:cred.user.uid, username:u, role, used:false, usedBy:'', usedByName:''});
