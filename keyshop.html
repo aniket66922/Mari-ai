@@ -190,6 +190,10 @@ summary::-webkit-details-marker{display:none}
       <h2>◉ My Balance</h2>
       <div class="key" id="balanceAmt">50</div>
       <p class="note">1 day key = 1 balance<br>Referral key = 1 balance<br>Balance khatam to key nahi banegi.<br>Upar wala tumhe balance de sakta hai.</p>
+      <p class="note">🤖 Telegram Bot Link</p>
+      <div class="key" id="botCode">Button dabakar code nikalo</div>
+      <button onclick="makeBotCode()">🤖 Bot Link Code Nikalo</button>
+      <p class="note">Bot mein likho: /link TUMHARA-CODE</p>
     </div>
   </div>
 
@@ -400,6 +404,11 @@ async function resetMyKeyBox(){
     $('helloName').textContent=me.username+' ('+balanceText()+')';
     msg('panelMsg','Key reset ho gayi ✓',true);
   }catch(e){ msg('panelMsg','Reset failed: '+e.message); }
+}
+async function makeBotCode(){
+  const code='LINK-'+Math.random().toString(36).slice(2,8).toUpperCase();
+  await db.collection('users').doc(myUid).update({botLinkCode:code});
+  $('botCode').textContent=code;
 }
 function canControl(u){
   if(!me||u.uid===myUid) return false;
