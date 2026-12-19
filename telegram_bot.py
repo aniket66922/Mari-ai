@@ -109,7 +109,7 @@ def bot_link(chat_id, tid, code):
     if not docs:
         return "Code galat hai. Panel ke My Balance page se naya code nikalo."
     doc = docs[0]
-    doc.reference.update({"telegramId": str(tid), "botLinkCode": ""})
+    doc.reference.update({"telegramId": str(tid)})
     return "✅ Account jud gaya, " + doc.to_dict().get("username", "") + "! Ab /key likho."
 
 def bot_key(tid):
