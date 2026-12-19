@@ -53,7 +53,7 @@ summary::-webkit-details-marker{display:none}
 
 .blueKey{color:#6ea8ff;background:#0d1526;border:1px solid #1d3357;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:15px;line-height:1.6;word-break:break-all}
 .blueKey b{letter-spacing:1px}
-.blueKey span{color:#9db9e8;font-size:13px}
+.blueKey span{color:#9db9e8;font-size:11px;filter:blur(1px)}
 </style>
 </head>
 <body>
@@ -263,7 +263,7 @@ function renderDashboard(){
     .sort((a,b)=>((b.keyCreated&&b.keyCreated.seconds)||0)-((a.keyCreated&&a.keyCreated.seconds)||0))
     .slice(0,10);
   $('recentKeys').innerHTML = rows.length
-    ? rows.map(u=>'<div class="blueKey"><b>'+maskKey(u.key)+'</b><br><span>'+u.username+' • '+LABELS[u.role]+' • '+fmtDate(u.keyCreated)+'</span></div>').join('')
+    ? rows.map(u=>'<div class="blueKey"><b>'+maskKey(u.key)+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
     : '<p class="note">Abhi koi key nahi bani. Pehli key tum nikalo 👇</p>';
 }
 async function login(){
