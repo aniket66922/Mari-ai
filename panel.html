@@ -73,11 +73,9 @@ summary::-webkit-details-marker{display:none}
   <button onclick="showPage('mykey')">🔑 My Key</button>
   <button onclick="showPage('recent')">🕐 Recent 10 Key</button>
   <div class="sec">LOG</div>
-  <button onclick="filterRole('all')">👥 All People <span id="cAll"></span></button>
   <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
   <button onclick="filterRole('admin')">🛡️ Admin <span id="cAdmin"></span></button>
   <button onclick="filterRole('reseller')">🏪 Reseller <span id="cReseller"></span></button>
-  <button onclick="filterRole('user')">👤 User <span id="cUser"></span></button>
   <div class="sec">ACCOUNT</div>
   <button onclick="logout()">🚪 Logout</button>
 </div>
@@ -333,6 +331,7 @@ async function act(uid,action){
         keyExpires:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+d*864e5))});
     }
     else if(action==='keyoff') await ref.update({key:'',keyDays:0,keyExpires:null});
+    else if(action==='bankey') await ref.update({key:'',keyDays:0,keyExpires:null,status:'blocked'});
     else if(action.startsWith('role:')) await ref.update({role:action.slice(5)});
     loadPanel(auth.currentUser);
   }catch(e){ alert('Failed: '+e.message); }
@@ -349,6 +348,7 @@ function userCard(u){
                             :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Unban</button>')
       +'<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Reset Key</button>'
       +'<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Disable Key</button>'
+      +'<button class="danger" onclick="act(\''+u.uid+'\',\'bankey\')">🚫 Ban Key + Block</button>'
       +roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+'</button>').join('')
       +'</div></details>';
   }
@@ -370,11 +370,9 @@ function renderUsers(){
   $('usersList').innerHTML=html||'<p class="note">Nobody at this level yet.</p>';
   const all=visibleUsers();
   $('usersSub').textContent=all.length+' people under your control. Tap the ⋮ next to a name to control them.';
-  $('cAll').textContent='('+all.length+')';
   $('cSuper').textContent='('+all.filter(u=>u.role==='superadmin').length+')';
   $('cAdmin').textContent='('+all.filter(u=>u.role==='admin').length+')';
   $('cReseller').textContent='('+all.filter(u=>u.role==='reseller').length+')';
-  $('cUser').textContent='('+all.filter(u=>u.role==='user').length+')';
 }
 function maskKey(k){
   return k.split('-').map((x,i)=>i===0?x:x.slice(0,2)+'••').join('-');
