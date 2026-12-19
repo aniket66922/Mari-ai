@@ -77,6 +77,7 @@ summary::-webkit-details-marker{display:none}
   <button onclick="showPage('custom')">✏️ Custom Key</button>
   <button onclick="showPage('mykey')">🔑 My Key</button>
   <button onclick="showPage('recent')">🕐 Recent 10 Key</button>
+  <button onclick="showPage('network')">🌐 Referral Network</button>
   <div class="sec">LOG</div>
   <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
   <button onclick="filterRole('admin')">🛡️ Admin <span id="cAdmin"></span></button>
@@ -160,6 +161,8 @@ summary::-webkit-details-marker{display:none}
       </div>
       <button onclick="makeMyKey()">🔑 Create / Reset Free Key</button>
       <button class="ghost" onclick="copyText(me && me.key || '','Key copied ✅')">Copy Key</button>
+      <button class="danger" onclick="blockMyKey()">🚫 Block My Key</button>
+      <button class="danger" onclick="banMyKey()">⛔ Ban My Key</button>
       <p class="msg ok" id="panelMsg"></p>
     </div>
   </div>
@@ -169,6 +172,14 @@ summary::-webkit-details-marker{display:none}
       <h2>🕐 Recent 10 Key</h2>
       <div id="recentKeys"></div>
       <button onclick="showPage('referral')">🎟️ Generate Your Referral Key</button>
+    </div>
+  </div>
+
+  <div class="page hidden" id="page-network">
+    <div class="card">
+      <h2>🌐 Referral Network</h2>
+      <p class="sub">Your people, level by level.</p>
+      <div id="networkList"></div>
     </div>
   </div>
 
@@ -320,6 +331,36 @@ async function makeMyKey(){
     msg('panelMsg','New key created ✅',true);
   }catch(e){ msg('panelMsg','Key reset failed: '+e.message); }
 }
+async function blockMyKey(){
+  if(!confirm('Block your own key? It will stop working.')) return;
+  try{
+    await db.collection('users').doc(myUid).update({key:'',keyDays:0,keyExpires:null});
+    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='🚫 Your key is blocked';
+    msg('panelMsg','Your key is blocked 🚫',true);
+  }catch(e){ msg('panelMsg','Failed: '+e.message); }
+}
+async function banMyKey(){
+  if(!confirm('Ban your own key permanently?')) return;
+  try{
+    await db.collection('users').doc(myUid).update({key:'',keyDays:0,keyExpires:null,keyBanned:true});
+    me.key=''; $('myKey').textContent='No key yet'; $('myKeyInfo').textContent='⛔ Your key is banned';
+    msg('panelMsg','Your key is banned ⛔',true);
+  }catch(e){ msg('panelMsg','Failed: '+e.message); }
+}
+function renderNetwork(){
+  const byParent={};
+  allUsers.forEach(u=>{ const k=u.referredByUid||''; (byParent[k]=byParent[k]||[]).push(u); });
+  function tree(uid,depth){
+    return (byParent[uid]||[]).map(u=>
+      '<div class="user" style="margin-left:'+(depth*22)+'px"><div class="name">'+u.username+'</div>'
+      +'<span class="badge '+(u.status!=='active'?u.status:'')+'">'+LABELS[u.role]+' • '+u.status+'</span>'
+      +'<div class="meta">'+keyState(u)+'</div></div>'
+      + tree(u.uid,depth+1)
+    ).join('');
+  }
+  const html=tree(myUid,0);
+  $('networkList').innerHTML=html||'<p class="note">No one in your network yet. Generate a referral key and invite your first person.</p>';
+}
 function canControl(u){
   if(!me||u.uid===myUid) return false;
   if(RANKS[me.role]>RANKS[u.role]) return true;
@@ -396,12 +437,12 @@ function maskKey(k){
   return k.split('-').map((x,i)=>i===0?x:x.slice(0,2)+'••').join('-');
 }
 function renderRecent(){
-  const mine=me.key?[{key:me.key,keyCreated:me.keyCreated}]:[];
+  const mine=me.key?[{key:me.key,keyCreated:me.keyCreated,mine:true}]:[];
   const rows=mine.concat(visibleUsers().filter(u=>u.key))
     .sort((a,b)=>((b.keyCreated&&b.keyCreated.seconds)||0)-((a.keyCreated&&a.keyCreated.seconds)||0))
     .slice(0,10);
   $('recentKeys').innerHTML=rows.length
-    ? rows.map(u=>'<div class="blueKey"><b>'+maskKey(u.key)+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
+    ? rows.map(u=>'<div class="blueKey"><b>'+(u.mine?u.key+' ⭐ Your Key':maskKey(u.key))+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
     : '<p class="note">Abhi koi key not created.</p>';
 }
 async function loadPanel(user){
@@ -435,6 +476,7 @@ async function loadPanel(user){
   }catch(e){ allUsers=[]; }
   renderUsers();
   renderRecent();
+  renderNetwork();
 }
 auth.onAuthStateChanged(user=>{
   if(user) loadPanel(user).catch(e=>msg('loginMsg','Error: '+e.message));
