@@ -40,6 +40,8 @@
   <div id="auth">
     <input id="user" placeholder="Username" autocomplete="username">
     <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="small" id="capQ" style="margin:10px 0 2px"></div>
+    <input id="cap" type="number" placeholder="Captcha ka jawab">
     <div class="msg" id="authMsg"></div>
     <button onclick="login()">Login</button>
     <button class="ghost" onclick="signup()">Naya Account Banao</button>
@@ -67,12 +69,27 @@
 
 <script>
 let days = 7;
+let capAns = 0;
 const $ = id => document.getElementById(id);
 const users = () => JSON.parse(localStorage.getItem('gkx_users') || '{}');
 const saveUsers = u => localStorage.setItem('gkx_users', JSON.stringify(u));
 function hash(s){ let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
 
+function newCaptcha(){
+  const a = 2 + Math.floor(Math.random() * 8);
+  const b = 2 + Math.floor(Math.random() * 8);
+  capAns = a + b;
+  $('capQ').textContent = 'Captcha: ' + a + ' + ' + b + ' = ?';
+  $('cap').value = '';
+}
+function checkCaptcha(){
+  if (parseInt($('cap').value, 10) === capAns) return true;
+  msg('authMsg', 'Captcha galat hai, dobara try karo');
+  newCaptcha();
+  return false;
+}
 function signup(){
+  if (!checkCaptcha()) return;
   const u = $('user').value.trim(), p = $('pass').value;
   if (!u || p.length < 4) return msg('authMsg', 'Username aur 4+ akshar ka password likho');
   const all = users();
@@ -81,6 +98,7 @@ function signup(){
   msg('authMsg', 'Account ban gaya! Ab login karo', true);
 }
 function login(){
+  if (!checkCaptcha()) return;
   const u = $('user').value.trim(), p = $('pass').value;
   const all = users();
   if (!all[u]) return msg('authMsg', 'Account nahi mila, pehle account banao');
@@ -115,6 +133,7 @@ function msg(id, text, ok){
   const el = $(id); el.textContent = text;
   el.classList.toggle('ok', !!ok);
 }
+newCaptcha();
 const logged = localStorage.getItem('gkx_login');
 if (logged) showPanel(logged);
 </script>
