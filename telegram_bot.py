@@ -81,7 +81,7 @@ def download_link(url):
     import tempfile, glob
     tmp = tempfile.mkdtemp()
     opts = {"outtmpl": tmp + "/%(id)s.%(ext)s", "format": "mp4[height<=720]/best[height<=720]/best",
-            "max_filesize": 45*1024*1024, "quiet": True, "no_warnings": True}
+            "max_filesize": 45*1024*1024, "quiet": True, "no_warnings": True, "extractor_args": {"youtube": {"player_client": ["android", "web"]}}}
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
         path = ydl.prepare_filename(info)
