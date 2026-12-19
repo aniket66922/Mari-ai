@@ -16,10 +16,10 @@ body{background:radial-gradient(1000px 600px at 80% -10%,#3b2d6b 0%,transparent 
 .sub{text-align:center;color:#c7d2fe;margin-bottom:16px;line-height:1.5}
 input,select{width:100%;background:rgba(0,0,0,.45);border:1px solid rgba(165,180,252,.4);color:#fff;padding:15px;border-radius:14px;margin-bottom:12px;font-size:16px;outline:none}
 input:focus,select:focus{border-color:#f6d365;box-shadow:0 0 0 3px rgba(246,211,101,.25)}
-button{position:relative;overflow:hidden;width:100%;background:linear-gradient(180deg,#ffe9a8 0%,#f6d365 35%,#d4a017 70%,#b8860b 100%);border:1px solid rgba(255,240,190,.9);padding:18px;border-radius:18px;font-size:17px;font-weight:900;letter-spacing:.4px;color:#2a1d02;cursor:pointer;margin-bottom:13px;box-shadow:0 16px 36px rgba(212,160,23,.45),0 4px 0 #7a5a06,inset 0 2px 2px rgba(255,255,255,.95),inset 0 -3px 6px rgba(122,90,6,.55);transition:transform .12s,box-shadow .12s;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+button{position:relative;overflow:hidden;width:100%;background:linear-gradient(92deg,#7c3aed 0%,#4f46e5 45%,#2563eb 80%,#06b6d4 115%);border:1px solid rgba(196,181,253,.95);padding:18px;border-radius:18px;font-size:17px;font-weight:900;letter-spacing:.4px;color:#fff;cursor:pointer;margin-bottom:13px;box-shadow:0 18px 40px rgba(99,70,255,.55),0 4px 0 #2e1065,inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 8px rgba(10,10,60,.55);transition:transform .12s,box-shadow .12s;text-shadow:0 1px 3px rgba(0,0,0,.5)}
 button::after{content:'';position:absolute;top:0;left:-80%;width:55%;height:100%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-22deg);animation:btnShine 2.8s ease-in-out infinite}
 @keyframes btnShine{0%{left:-80%}55%{left:130%}100%{left:130%}}
-button:active{transform:translateY(3px) scale(.99);box-shadow:0 8px 20px rgba(212,160,23,.4),0 1px 0 #7a5a06,inset 0 2px 2px rgba(255,255,255,.9)}
+button:active{transform:translateY(3px) scale(.99);box-shadow:0 8px 22px rgba(99,70,255,.5),0 1px 0 #2e1065,inset 0 2px 2px rgba(255,255,255,.6)}
 .ghost{background:linear-gradient(180deg,rgba(139,147,255,.42),rgba(99,70,220,.42) 55%,rgba(60,35,150,.5));color:#fff;border:1px solid rgba(196,181,253,.85);box-shadow:0 14px 32px rgba(124,58,237,.42),0 4px 0 #3b2380,inset 0 2px 2px rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .danger{background:linear-gradient(180deg,rgba(255,120,120,.42),rgba(220,38,38,.42) 55%,rgba(130,15,15,.5));color:#fff;border:1px solid rgba(252,165,165,.85);box-shadow:0 14px 32px rgba(220,38,38,.38),0 4px 0 #6d0d0d,inset 0 2px 2px rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(0,0,0,.45)}
 .msg{min-height:20px;text-align:center;color:#ff8f8f;font-size:14px;margin:6px 0}
@@ -60,6 +60,9 @@ summary::-webkit-details-marker{display:none}
 .hello{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:118px;line-height:1.1;
   background:linear-gradient(90deg,#f6d365,#fda085,#e879f9,#818cf8,#34d399);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite alternate}
 @keyframes shine{from{background-position:0 0}to{background-position:100% 0}}
+.helloSvg{width:min(92vw,560px);height:auto;overflow:visible}
+.helloText{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:170px;fill:none;stroke:url(#helloGrad);stroke-width:3.5;stroke-linecap:round;stroke-dasharray:1400;stroke-dashoffset:1400;animation:helloWrite 3.6s ease-in-out infinite}
+@keyframes helloWrite{0%{stroke-dashoffset:1400;opacity:1}55%{stroke-dashoffset:0;opacity:1}82%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 .helloName{color:#e0e7ff;font-size:19px;margin-top:12px;letter-spacing:1px}
 </style>
 </head>
@@ -105,7 +108,15 @@ summary::-webkit-details-marker{display:none}
 
   <div class="page" id="page-dashboard">
     <div class="helloWrap">
-      <div class="hello">hello</div>
+      <svg class="helloSvg" viewBox="0 0 640 240" aria-label="hello">
+        <defs>
+          <linearGradient id="helloGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f6d365"/><stop offset=".35" stop-color="#f472b6"/>
+            <stop offset=".65" stop-color="#818cf8"/><stop offset="1" stop-color="#34d399"/>
+          </linearGradient>
+        </defs>
+        <text x="50%" y="62%" text-anchor="middle" class="helloText">hello</text>
+      </svg>
       <div class="helloName" id="helloName"></div>
     </div>
   </div>
