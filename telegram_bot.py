@@ -105,6 +105,15 @@ JOKES = [
     "Biwi: Suno ji, doctor ne mujhe aaram ke liye Switzerland ya Paris jaane ko kaha hai, hum kahan jayenge? Pati: Dusre doctor ke paas! 😂",
 ]
 
+
+MENU = {"inline_keyboard": [
+    [{"text": "🔗 Video Download", "callback_data": "dl"},
+     {"text": "📸 Photo Edit", "callback_data": "photo"}],
+    [{"text": "🎵 Gaana Dhundho", "callback_data": "song"},
+     {"text": "😂 Joke", "callback_data": "joke"}],
+    [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
+]}
+
 HELP = ("👑 GOALKINGX Bot\n"
         "━━━━━━━━━━━━\n"
         "📸 Photo bhejo, main edit karke dunga!\n"
@@ -126,6 +135,23 @@ while True:
             updates = json.loads(r.read()).get("result", [])
         for u in updates:
             offset = u["update_id"] + 1
+            cb = u.get("callback_query") or {}
+            if cb:
+                chat_id = ((cb.get("message") or {}).get("chat") or {}).get("id")
+                data = cb.get("data")
+                try:
+                    call("answerCallbackQuery", {"callback_query_id": cb["id"]})
+                except Exception:
+                    pass
+                if chat_id and data == "dl":
+                    call("sendMessage", {"chat_id": chat_id, "text": "🔗 YouTube, Instagram ya Facebook ka video link bhejo, download karke dunga."})
+                elif chat_id and data == "photo":
+                    call("sendMessage", {"chat_id": chat_id, "text": "📸 Photo bhejo, edit karke dunga. Saath mein blur, bw ya warm likh sakte ho."})
+                elif chat_id and data == "song":
+                    call("sendMessage", {"chat_id": chat_id, "text": "🎵 Aise likho: /play tum hi ho"})
+                elif chat_id and data == "joke":
+                    call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES), "reply_markup": MENU})
+                continue
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
             if not chat_id:
@@ -188,12 +214,9 @@ while True:
             elif low.startswith("/joke"):
                 call("sendMessage", {"chat_id": chat_id, "text": random.choice(JOKES)})
             elif low.startswith("/start") or low.startswith("/help"):
-                call("sendMessage", {"chat_id": chat_id, "text": HELP,
-                    "reply_markup": {"inline_keyboard": [[
-                        {"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}
-                    ]]}})
+                call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
             elif (msg.get("chat") or {}).get("type") == "private":
-                call("sendMessage", {"chat_id": chat_id, "text": HELP})
+                call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
     except Exception as e:
         print("Error:", e)
         time.sleep(5)
