@@ -88,19 +88,56 @@ def voice_to_text(audio_bytes):
         audio = r.record(source)
     return r.recognize_google(audio, language="hi-IN")
 
+# ---------- Product compare ----------
+SHOPS = {
+    "phone": [("Amazon", "https://www.amazon.in/s?k={}"),
+              ("Flipkart", "https://www.flipkart.com/search?q={}"),
+              ("Croma", "https://www.croma.com/searchB?q={}%3Arelevance"),
+              ("Reliance Digital", "https://www.reliancedigital.in/search?q={}")],
+    "grocery": [("Blinkit", "https://blinkit.com/s/?q={}"),
+                ("Zepto", "https://www.zeptonow.com/search?query={}"),
+                ("BigBasket", "https://www.bigbasket.com/ps/?q={}"),
+                ("Amazon", "https://www.amazon.in/s?k={}")],
+    "kapde": [("Meesho", "https://www.meesho.com/search?q={}"),
+              ("Myntra", "https://www.myntra.com/search?q={}"),
+              ("Ajio", "https://www.ajio.com/search/?text={}"),
+              ("Flipkart", "https://www.flipkart.com/search?q={}")],
+}
+CATEGORY_LABEL = {"phone": "📱 Phone", "grocery": "🛒 Grocery", "kapde": "👕 Kapde"}
+
+def place_name(lat, lon):
+    url = (f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}"
+           "&format=json&zoom=10")
+    req = urllib.request.Request(url, headers={"User-Agent": "GOALKINGX-Bot/1.0"})
+    data = json.loads(urllib.request.urlopen(req, timeout=20).read())
+    addr = data.get("address") or {}
+    city = (addr.get("city") or addr.get("town") or addr.get("county")
+            or addr.get("state_district") or "")
+    state = addr.get("state") or ""
+    return ", ".join([x for x in [city, state] if x]) or "tumhari jagah"
+
 MENU = {"inline_keyboard": [
     [{"text": "🎙️ Voice Banao", "callback_data": "voice"},
      {"text": "🎧 Voice se Text", "callback_data": "stt"}],
+    [{"text": "📱 Phone Compare", "callback_data": "phone"},
+     {"text": "🛒 Grocery Compare", "callback_data": "grocery"}],
+    [{"text": "👕 Kapde Compare", "callback_data": "kapde"},
+     {"text": "📍 Location Bhejo", "callback_data": "location"}],
     [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
 ]}
 
 HELP = ("👑 GOALKINGX Bot\n"
         "━━━━━━━━━━━━\n"
         "🎙️ /voice namaste doston - awaaz bana dunga\n"
-        "🎧 Voice message bhejo - likh kar dunga")
+        "🎧 Voice message bhejo - likh kar dunga\n"
+        "📱 /phone iphone 15 - price compare\n"
+        "🛒 /grocery atta 10kg - price compare\n"
+        "👕 /kapde tshirt - price compare\n"
+        "📍 Location bhejo, apne sheher se compare karo")
 
 offset = 0
 last_reply = {}
+user_place = {}
 while True:
     try:
         req = urllib.request.Request(f"{API}/getUpdates?timeout=25&offset={offset}")
@@ -120,12 +157,40 @@ while True:
                     call("sendMessage", {"chat_id": chat_id, "text": "🎙️ Aise likho: /voice namaste doston, kaise ho"})
                 elif chat_id and data == "stt":
                     call("sendMessage", {"chat_id": chat_id, "text": "🎧 Apna voice message bhejo, main likh kar dunga."})
+                elif chat_id and data in SHOPS:
+                    example = {"phone": "/phone iphone 15", "grocery": "/grocery atta 10kg",
+                               "kapde": "/kapde tshirt"}[data]
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": f"{CATEGORY_LABEL[data]} compare ke liye aise likho: {example}"})
+                elif chat_id and data == "location":
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": "📍 Neeche wala button dabao, ek baar permission mangega.",
+                        "reply_markup": {"keyboard": [[{"text": "📍 Meri Location Bhejo",
+                                                         "request_location": True}]],
+                                         "resize_keyboard": True,
+                                         "one_time_keyboard": True}})
                 continue
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
             if not chat_id:
                 continue
             if time.time() - last_reply.get(chat_id, 0) <= 2:
+                continue
+            # Location aayi toh sheher yaad kar lo
+            loc = msg.get("location") or {}
+            if loc.get("latitude") is not None:
+                last_reply[chat_id] = time.time()
+                user_id = (msg.get("from") or {}).get("id") or chat_id
+                try:
+                    place = place_name(loc["latitude"], loc["longitude"])
+                except Exception as e:
+                    print("Location error:", e)
+                    place = "tumhari jagah"
+                user_place[user_id] = place
+                call("sendMessage", {"chat_id": chat_id,
+                    "text": f"📍 Mil gayi! Tum {place} se ho. Ab product compare karo.",
+                    "reply_markup": {"remove_keyboard": True}})
+                call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
                 continue
             # Voice message -> text
             voice = msg.get("voice") or msg.get("audio") or {}
@@ -165,6 +230,27 @@ while True:
                     except Exception as e:
                         print("Voice error:", e)
                         call("sendMessage", {"chat_id": chat_id, "text": "Awaaz nahi bani, 1 minute baad phir try karo."})
+            elif low.split("@")[0].split()[0] in ("/phone", "/grocery", "/kapde") if low.split() else False:
+                category = low.split("@")[0].split()[0][1:]
+                product = text.split(None, 1)[1].replace("@GOALKING_BOT", "").strip() \
+                    if len(text.split(None, 1)) > 1 else ""
+                if not product:
+                    example = {"phone": "/phone iphone 15", "grocery": "/grocery atta 10kg",
+                               "kapde": "/kapde tshirt"}[category]
+                    call("sendMessage", {"chat_id": chat_id, "text": f"Aise likho: {example}"})
+                else:
+                    user_id = (msg.get("from") or {}).get("id") or chat_id
+                    place = user_place.get(user_id)
+                    where = f" ({place} se)" if place else ""
+                    buttons = [[{"text": "🛍️ " + name,
+                                  "url": url.format(urllib.parse.quote(product))}]
+                               for name, url in SHOPS[category]]
+                    buttons.append([{"text": "👑 GOALKINGX_OFC",
+                                     "url": "https://t.me/GOALKINGX_OFC"}])
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": f"{CATEGORY_LABEL[category]} '{product}' ka price compare karo{where}.\n"
+                                "Har dukaan ka button dabakar price dekho, jo sasta ho wahi lo:",
+                        "reply_markup": {"inline_keyboard": buttons}})
             elif low.startswith("/start") or low.startswith("/help"):
                 call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
             elif (msg.get("chat") or {}).get("type") == "private":
