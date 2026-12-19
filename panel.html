@@ -55,8 +55,6 @@ summary::-webkit-details-marker{display:none}
     <input id="pass" type="password" placeholder="Password" style="padding-right:52px">
     <button type="button" onclick="togglePass('pass',this)" style="position:absolute;right:6px;top:5px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button>
   </div>
-  <p class="note" id="capQ"></p>
-  <input id="cap" type="number" placeholder="Captcha ka jawab">
   <p class="msg" id="loginMsg"></p>
   <button onclick="login()">Login</button>
   <button class="ghost" onclick="location.href='goalkingx.html'">Account Banao</button>
@@ -113,10 +111,6 @@ let me = null, myUid = null, myRefCode = '', days = 7, capAns = 0, allUsers = []
 
 function msg(id,t,ok){ const e=$(id); e.textContent=t; e.classList.toggle('ok',!!ok); }
 function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
-function newCaptcha(){
-  const a=2+Math.floor(Math.random()*8), b=2+Math.floor(Math.random()*8);
-  capAns=a+b; $('capQ').textContent='Captcha: '+a+' + '+b+' = ?'; $('cap').value='';
-}
 function copyText(t,okMsg){
   if(!t) return msg('panelMsg','Copy karne ke liye kuch nahi hai');
   navigator.clipboard.writeText(t); msg('panelMsg',okMsg,true);
@@ -159,13 +153,12 @@ async function ensureProfile(user){
 }
 
 async function login(){
-  if(parseInt($('cap').value,10)!==capAns){ msg('loginMsg','Captcha galat hai'); newCaptcha(); return; }
   const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
   try{
     localStorage.setItem('gkx_login',u);
     await auth.signInWithEmailAndPassword(emailOf(u),p);
   }catch(e){
-    msg('loginMsg','Username ya password galat hai'); newCaptcha();
+    msg('loginMsg','Username ya password galat hai');
   }
 }
 async function logout(){ await auth.signOut(); location.reload(); }
@@ -297,7 +290,6 @@ async function loadPanel(user){
     : '<p class="note">Abhi koi user nahi hai. Apna referral code do, usse account banega to yahan dikhega.</p>';
 }
 
-newCaptcha();
 auth.onAuthStateChanged(user=>{
   if(user) loadPanel(user).catch(e=>msg('loginMsg','Error: '+e.message));
 });

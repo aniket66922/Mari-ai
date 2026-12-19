@@ -36,8 +36,6 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
   <p class="sub">Enter your username and password to continue.</p>
   <input id="luser" placeholder="Username">
   <div style="position:relative"><input id="lpass" type="password" placeholder="Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'lpass\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
-  <p class="note" id="capQ"></p>
-  <input id="cap" type="number" placeholder="Captcha ka jawab">
   <p class="note">You'll stay signed in for 24 hours.</p>
   <p class="msg" id="loginMsg"></p>
   <button onclick="login()">Login</button>
@@ -111,37 +109,7 @@ const users=()=>JSON.parse(localStorage.getItem('gkx_users')||'{}');
 const saveUsers=u=>localStorage.setItem('gkx_users',JSON.stringify(u));
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function msg(id,t,ok){const e=$(id);e.textContent=t;e.classList.toggle('ok',!!ok);}
-function newCaptcha(){const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);capAns=a+b;$('capQ').textContent='Captcha: '+a+' + '+b+' = ?';$('cap').value='';}
-function togglePass(id,btn){const e=$(id);e.type=e.type==='password'?'text':'password';btn.textContent=e.type==='password'?'👁️':'🙈';}
-async function signup(){
-  const u=$('suser').value.trim().toLowerCase(),p=$('spass').value,p2=$('spass2').value,ref=$('sref').value.trim().toUpperCase();
-  if(!u||p.length<6)return msg('signupMsg','Username aur 6+ akshar ka password likho');
-  if(p!==p2)return msg('signupMsg','Dono password ek jaise nahi hain');
-  const isOwner = u==='malik.ang';
-  if(!isOwner && !ref)return msg('signupMsg','Bina referral code ke account nahi banega');
-  try{
-    if(!isOwner){
-      const rSnap = await db.collection('referrals').doc(ref).get();
-      if(!rSnap.exists)return msg('signupMsg','Referral code galat hai');
-    }
-    const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
-    const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
-    const role = isOwner ? 'owner' : 'user';
-    await db.collection('users').doc(cred.user.uid).set({
-      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref,
-      key:'', keyDays:0, keyCreated:null, keyExpires:null,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await db.collection('referrals').doc(code).set({uid:cred.user.uid, username:u, role});
-    localStorage.setItem('gkx_login',u);
-    msg('signupMsg','Account ban gaya! Panel khul raha hai',true);
-    setTimeout(()=>location.href='panel.html',800);
-  }catch(e){
-    msg('signupMsg', e.code==='auth/email-already-in-use' ? 'Ye username pehle se hai, login karo' : 'Account nahi bana: '+e.message);
-  }
-}
 async function login(){
-  if(parseInt($('cap').value,10)!==capAns){msg('loginMsg','Captcha galat hai');newCaptcha();return;}
   const u=$('luser').value.trim(),p=$('lpass').value;
   try{
     await auth.signInWithEmailAndPassword(emailOf(u),p);
@@ -149,7 +117,6 @@ async function login(){
     location.href='panel.html';
   }catch(e){
     msg('loginMsg','Username ya password galat hai');
-    newCaptcha();
   }
 }
 function showPanel(u){
@@ -168,7 +135,6 @@ function makeKey(){
   $('keyBox').classList.remove('hidden');msg('panelMsg','');
 }
 function copyKey(){navigator.clipboard.writeText($('keyText').textContent);msg('panelMsg','Key copy ho gayi ✅',true);}
-newCaptcha();
 auth.onAuthStateChanged(user=>{ if(user) location.href='panel.html'; });
 </script>
 </body>
