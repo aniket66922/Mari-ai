@@ -64,9 +64,23 @@ summary::-webkit-details-marker{display:none}
   <div class="card">
     <h2 id="welcome"></h2>
     <p class="note" id="myInfo"></p>
-    <p class="note">Mera Referral Code</p>
-    <div class="key" id="myRef">-</div>
-    <button class="ghost" onclick="copyText(myRefCode,'Referral code copy ho gaya ✅')">Referral Code Copy Karo</button>
+    <div id="refSection">
+    <p class="note">Referral Key — har bar nayi niklegi, ek bar chalegi</p>
+    <div class="key" id="myRef">Button dabakar nayi referral key nikalo</div>
+    <button onclick="makeReferral()">🎟️ Nayi Referral Key Nikalo</button>
+    <button class="ghost" onclick="copyText(lastRef,'Referral key copy ho gayi ✅')">Referral Key Copy Karo</button>
+    <p class="note" id="refList"></p>
+    </div>
+    <p class="note" style="margin-top:16px">Meri Key</p>
+    <div class="key" id="myKey">Key nahi bani</div>
+    <p class="note" id="myKeyInfo"></p>
+    <div class="days">
+      <button id="d1" onclick="setDays(1)">1 Din</button>
+      <button id="d7" class="sel" onclick="setDays(7)">7 Din</button>
+      <button id="d30" onclick="setDays(30)">30 Din</button>
+    </div>
+    <button onclick="makeMyKey()">🔑 Free Key Banao / Reset</button>
+    <button class="ghost" onclick="copyText(me && me.key || '','Key copy ho gayi ✅')">Key Copy Karo</button>
     <p class="msg ok" id="panelMsg"></p>
     <button class="ghost" onclick="logout()">Logout</button>
   </div>
@@ -95,9 +109,9 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
-const RANKS = {owner:4, superadmin:3, admin:2, reseller:1, user:1};
-const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'🏪 Reseller'};
-let me = null, myUid = null, myRefCode = '', days = 7, capAns = 0, allUsers = [];
+const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
+const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
+let me = null, myUid = null, myRefCode = '', lastRef = '', days = 7, capAns = 0, allUsers = [];
 
 function msg(id,t,ok){ const e=$(id); e.textContent=t; e.classList.toggle('ok',!!ok); }
 function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
@@ -168,12 +182,14 @@ async function makeMyKey(){
 function canControl(u){
   if(!me || u.uid===myUid) return false;
   if(RANKS[me.role] > RANKS[u.role]) return true;
+  if(me.role==='reseller' && u.referredByUid===myUid && u.role==='user') return true;
   return false;
 }
 function visibleUsers(){
   return allUsers.filter(u=>{
     if(u.uid===myUid) return false;
-    if(RANKS[me.role] >= 2) return RANKS[u.role] < RANKS[me.role];
+    if(RANKS[me.role] >= 3) return RANKS[u.role] < RANKS[me.role];
+    if(me.role==='reseller') return u.referredByUid===myUid;
     return false;
   }).sort((a,b)=>RANKS[b.role]-RANKS[a.role]);
 }
@@ -220,6 +236,8 @@ function userCard(u){
                                : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✅ Unblock Karo</button>')
       + (u.status!=='banned' ? '<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⛔ Ban Karo</button>'
                               : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Ban Hatao</button>')
+      + '<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Key Reset Karo</button>'
+      + '<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Key Band Karo</button>'
       + roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+' Banao</button>').join('')
       + '</div></details>';
   }
@@ -230,6 +248,8 @@ function userCard(u){
     + '<div class="meta">'
     + 'Referral code: '+(u.referralCode||'-')+'<br>'
     + 'Kiske code se bana: '+(u.referredBy||'-')+'<br>'
+    + 'Key: '+(u.key||'nahi bani')+'<br>'
+    + keyState(u)+(u.keyExpires?' • Khatam: '+fmtDate(u.keyExpires):'')+'<br>'
     + 'Account bana: '+fmtDate(u.createdAt)
     + '</div></div>';
 }
@@ -245,16 +265,18 @@ async function loadPanel(user){
     msg('loginMsg', me.status==='banned' ? 'Tumhara account ban hai' : 'Tumhara account block hai');
     await auth.signOut(); return;
   }
-  myRefCode = (me.role==='reseller'||me.role==='user') ? '' : (me.referralCode || '');
+  myRefCode = me.referralCode || '';
   $('loginBox').classList.add('hidden');
   $('panelBox').classList.remove('hidden');
   $('title').textContent = LABELS[me.role].replace(/^\S+\s/,'') + ' Panel';
   $('subtitle').textContent = 'GOALKINGX control';
   $('welcome').textContent = 'Namaste, ' + me.username;
   $('myInfo').innerHTML = '<span class="badge">'+LABELS[me.role]+'</span>';
-  $('myRef').textContent = myRefCode || 'Reseller last hai, referral code nahi milega';
+  if(me.role==='user'){ $('refSection').classList.add('hidden'); } else { loadRefList(); }
 
-  if(me.role==='reseller' || me.role==='user'){
+  $('myKey').textContent = me.key || 'Key nahi bani';
+  $('myKeyInfo').textContent = me.key ? keyState(me)+' • Khatam: '+fmtDate(me.keyExpires) : 'Neeche din chun kar key banao';
+  if(me.role==='user'){
     $('usersCard').classList.add('hidden');
     return;
   }

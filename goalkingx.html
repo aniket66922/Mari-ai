@@ -117,23 +117,26 @@ async function signup(){
   const isOwner = u==='malik.ang';
   if(!isOwner && !ref)return msg('signupMsg','Bina referral code ke account nahi banega');
   try{
-    let role = 'owner';
+    let role = 'owner', giverUid = '';
     if(!isOwner){
       const rSnap = await db.collection('referrals').doc(ref).get();
       if(!rSnap.exists)return msg('signupMsg','Referral code galat hai');
-      const giver = rSnap.data().role;
+      if(rSnap.data().used)return msg('signupMsg','Ye referral key pehle use ho chuki hai, nayi mango');
+      const giver = rSnap.data().role; giverUid = rSnap.data().giverUid || rSnap.data().uid || '';
       if(giver==='owner') role='superadmin';
       else if(giver==='superadmin') role='admin';
       else if(giver==='admin') role='reseller';
-      else return msg('signupMsg','Reseller last hai, is code se account nahi banega');
+      else if(giver==='reseller') role='user';
+      else return msg('signupMsg','Ye referral key sahi nahi hai');
     }
     const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
     const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
     await db.collection('users').doc(cred.user.uid).set({
-      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref,
+      username:u, role, status:'active', referralCode:code, referredBy:isOwner?'':ref, referredByUid:giverUid,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    await db.collection('referrals').doc(code).set({uid:cred.user.uid, username:u, role});
+    await db.collection('referrals').doc(code).set({uid:cred.user.uid, giverUid:cred.user.uid, username:u, role, used:false, usedBy:'', usedByName:''});
+    if(!isOwner) await db.collection('referrals').doc(ref).update({used:true, usedBy:cred.user.uid, usedByName:u});
     localStorage.setItem('gkx_login',u);
     msg('signupMsg','Account ban gaya! Panel khul raha hai',true);
     setTimeout(()=>location.href='panel.html',800);
