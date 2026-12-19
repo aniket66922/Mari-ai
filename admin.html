@@ -39,7 +39,7 @@ a.link{display:block;text-align:center;color:#8b93ff;margin:12px 0;font-size:16p
   <h2>Admin Login</h2>
   <p class="sub">Apna admin username aur password likho.</p>
   <input id="user" placeholder="Admin Username">
-  <input id="pass" type="password" placeholder="Password">
+  <div style="position:relative"><input id="pass" type="password" placeholder="Password" style="padding-right:52px"><button type="button" onclick="togglePass('pass',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
   <p class="msg" id="loginMsg"></p>
   <button onclick="login()">Login</button>
 </div>
@@ -80,6 +80,7 @@ const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 function msg(id,t){ $(id).textContent = t; }
 
+function togglePass(id,btn){const e=$(id);e.type=e.type==='password'?'text':'password';btn.textContent=e.type==='password'?'👁️':'🙈';}
 async function login(){
   const u = $('user').value.trim().toLowerCase(), p = $('pass').value;
   if (u !== ADMIN) return msg('loginMsg','Ye admin username nahi hai');

@@ -35,7 +35,7 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
   <h2>Welcome Back</h2>
   <p class="sub">Enter your username and password to continue.</p>
   <input id="luser" placeholder="Username">
-  <input id="lpass" type="password" placeholder="Password">
+  <div style="position:relative"><input id="lpass" type="password" placeholder="Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'lpass\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
   <p class="note" id="capQ"></p>
   <input id="cap" type="number" placeholder="Captcha ka jawab">
   <p class="note">You'll stay signed in for 24 hours.</p>
@@ -48,8 +48,8 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
   <h2>Sign Up</h2>
   <p class="sub">Create a new account to get started.</p>
   <input id="suser" placeholder="Username">
-  <input id="spass" type="password" placeholder="Password">
-  <input id="spass2" type="password" placeholder="Confirm Password">
+  <div style="position:relative"><input id="spass" type="password" placeholder="Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'spass\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
+  <div style="position:relative"><input id="spass2" type="password" placeholder="Confirm Password" style="padding-right:52px"><button type="button" onclick="togglePass(\'spass2\',this)" style="position:absolute;right:6px;top:6px;width:42px;padding:9px;background:transparent;border:none;font-size:19px;margin:0">👁️</button></div>
   <input id="sref" placeholder="Referral Code (Optional)">
   <p class="msg" id="signupMsg"></p>
   <button onclick="signup()">Register</button>
@@ -108,6 +108,7 @@ const saveUsers=u=>localStorage.setItem('gkx_users',JSON.stringify(u));
 function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function msg(id,t,ok){const e=$(id);e.textContent=t;e.classList.toggle('ok',!!ok);}
 function newCaptcha(){const a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);capAns=a+b;$('capQ').textContent='Captcha: '+a+' + '+b+' = ?';$('cap').value='';}
+function togglePass(id,btn){const e=$(id);e.type=e.type==='password'?'text':'password';btn.textContent=e.type==='password'?'👁️':'🙈';}
 async function signup(){
   const u=$('suser').value.trim(),p=$('spass').value,p2=$('spass2').value;
   if(!u||p.length<6)return msg('signupMsg','Username aur 6+ akshar ka password likho');
