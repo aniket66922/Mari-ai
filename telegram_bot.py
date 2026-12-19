@@ -1,8 +1,10 @@
-import os, json, time, urllib.request, urllib.parse, io, subprocess, sys
+import os, json, time, urllib.request, urllib.parse, io, subprocess, sys, tempfile
 try:
     import edge_tts
+    import speech_recognition
 except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "edge-tts"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q",
+                           "edge-tts", "SpeechRecognition"])
 
 TOKEN = os.environ["BOT_TOKEN"]
 API = f"https://api.telegram.org/bot{TOKEN}"
@@ -13,8 +15,8 @@ def call(method, payload):
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
 
+# ---------- Likha hua -> awaaz ----------
 def _voice_google(text):
-    # Google ki free awaaz; lambe text ko tukdon mein baant kar jodo.
     chunks, cur = [], ""
     for word in text.split():
         if len(cur) + len(word) + 1 > 180:
@@ -36,7 +38,7 @@ def _voice_google(text):
     return out
 
 def _voice_edge(text):
-    # Google band ho toh Microsoft ki Hindi awaaz (Swara).
+    # Ladki ki naram Hindi awaaz (Swara).
     import asyncio
     import edge_tts
     async def run():
@@ -52,7 +54,6 @@ def _voice_edge(text):
     return data
 
 def make_voice(text):
-    # Pehle ladki ki naram Hindi awaaz (Swara), band ho toh Google wali.
     try:
         return _voice_edge(text)
     except Exception as e:
@@ -72,45 +73,34 @@ def send_audio(chat_id, mp3_bytes, caption=""):
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read())
 
-BLOCKED_WORDS = ["nude", "naked", "sex", "porn", "xxx", "bikini", "underwear",
-                 "nangi", "nanga", "kapde bina", "bina kapde"]
-
-def make_image(prompt):
-    # GitHub ke AI photo bot wale idea par: Pollinations ki free service.
-    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
-           + "?width=768&height=768&nologo=true")
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    data = urllib.request.urlopen(req, timeout=90).read()
-    if len(data) < 5000:
-        raise Exception("photo khaali aayi")
-    return data
-
-def send_photo(chat_id, img_bytes, caption=""):
-    boundary = "----GOALKINGX"
-    body = b""
-    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat_id}\r\n".encode()
-    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{caption}\r\n".encode()
-    body += f"--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n".encode()
-    body += img_bytes + f"\r\n--{boundary}--\r\n".encode()
-    req = urllib.request.Request(f"{API}/sendPhoto", data=body,
-        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read())
+# ---------- Awaaz -> likha hua ----------
+def voice_to_text(audio_bytes):
+    import speech_recognition as sr
+    tmp = tempfile.mkdtemp()
+    src = tmp + "/voice.ogg"
+    wav = tmp + "/voice.wav"
+    open(src, "wb").write(audio_bytes)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src,
+                    "-ar", "16000", "-ac", "1", wav],
+                   check=True, timeout=60)
+    r = sr.Recognizer()
+    with sr.AudioFile(wav) as source:
+        audio = r.record(source)
+    return r.recognize_google(audio, language="hi-IN")
 
 MENU = {"inline_keyboard": [
     [{"text": "🎙️ Voice Banao", "callback_data": "voice"},
-     {"text": "🖼️ AI Photo Banao", "callback_data": "image"}],
+     {"text": "🎧 Voice se Text", "callback_data": "stt"}],
     [{"text": "👑 GOALKINGX_OFC", "url": "https://t.me/GOALKINGX_OFC"}],
 ]}
 
 HELP = ("👑 GOALKINGX Bot\n"
         "━━━━━━━━━━━━\n"
         "🎙️ /voice namaste doston - awaaz bana dunga\n"
-        "🖼️ /image ek billi chashma pehni hui - AI photo bana dunga")
+        "🎧 Voice message bhejo - likh kar dunga")
 
 offset = 0
 last_reply = {}
-last_image = {}
 while True:
     try:
         req = urllib.request.Request(f"{API}/getUpdates?timeout=25&offset={offset}")
@@ -128,14 +118,35 @@ while True:
                     pass
                 if chat_id and data == "voice":
                     call("sendMessage", {"chat_id": chat_id, "text": "🎙️ Aise likho: /voice namaste doston, kaise ho"})
-                elif chat_id and data == "image":
-                    call("sendMessage", {"chat_id": chat_id, "text": "🖼️ Aise likho: /image ek billi chashma pehni hui"})
+                elif chat_id and data == "stt":
+                    call("sendMessage", {"chat_id": chat_id, "text": "🎧 Apna voice message bhejo, main likh kar dunga."})
                 continue
             msg = u.get("message") or {}
             chat_id = (msg.get("chat") or {}).get("id")
             if not chat_id:
                 continue
             if time.time() - last_reply.get(chat_id, 0) <= 2:
+                continue
+            # Voice message -> text
+            voice = msg.get("voice") or msg.get("audio") or {}
+            if voice.get("file_id"):
+                last_reply[chat_id] = time.time()
+                if (voice.get("duration") or 0) > 120:
+                    call("sendMessage", {"chat_id": chat_id, "text": "Voice chhoti bhejo, 2 minute tak."})
+                    continue
+                call("sendMessage", {"chat_id": chat_id, "text": "🎧 Sun raha hoon, ruko..."})
+                try:
+                    info = call("getFile", {"file_id": voice["file_id"]})
+                    fpath = info["result"]["file_path"]
+                    audio = urllib.request.urlopen(
+                        f"https://api.telegram.org/file/bot{TOKEN}/{fpath}", timeout=60).read()
+                    text_out = voice_to_text(audio)
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": "📝 " + text_out + "\n\n👑 GOALKINGX"})
+                except Exception as e:
+                    print("STT error:", e)
+                    call("sendMessage", {"chat_id": chat_id,
+                        "text": "Awaaz saaf nahi aayi, phir se bolo aur bhejo."})
                 continue
             text = (msg.get("text") or "").strip()
             if not text:
@@ -154,22 +165,6 @@ while True:
                     except Exception as e:
                         print("Voice error:", e)
                         call("sendMessage", {"chat_id": chat_id, "text": "Awaaz nahi bani, 1 minute baad phir try karo."})
-            elif low.startswith("/image"):
-                prompt = text[6:].replace("@GOALKING_BOT", "").strip()
-                if not prompt:
-                    call("sendMessage", {"chat_id": chat_id, "text": "Aise likho: /image ek billi chashma pehni hui"})
-                elif any(w in prompt.lower() for w in BLOCKED_WORDS):
-                    call("sendMessage", {"chat_id": chat_id, "text": "Aisi photo nahi bana sakta. Kuch aur likho."})
-                elif time.time() - last_image.get(chat_id, 0) < 20:
-                    call("sendMessage", {"chat_id": chat_id, "text": "Thoda ruko, agli photo 20 second baad banao."})
-                else:
-                    last_image[chat_id] = time.time()
-                    call("sendMessage", {"chat_id": chat_id, "text": "🖼️ Photo ban rahi hai, ruko..."})
-                    try:
-                        send_photo(chat_id, make_image(prompt), "🖼️ 👑 GOALKINGX")
-                    except Exception as e:
-                        print("Image error:", e)
-                        call("sendMessage", {"chat_id": chat_id, "text": "Photo nahi bani, 1 minute baad phir try karo."})
             elif low.startswith("/start") or low.startswith("/help"):
                 call("sendMessage", {"chat_id": chat_id, "text": HELP, "reply_markup": MENU})
             elif (msg.get("chat") or {}).get("type") == "private":
