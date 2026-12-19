@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOALKINGX - Free Key</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #0a0a12; color: #fff; min-height: 100vh; display: flex;
+         align-items: center; justify-content: center; padding: 16px; }
+  .card { background: #151522; border: 1px solid #2a2a3d; border-radius: 16px;
+          padding: 28px 22px; width: 100%; max-width: 380px; text-align: center;
+          box-shadow: 0 0 40px rgba(255, 190, 0, .12); }
+  .crown { font-size: 44px; }
+  h1 { font-size: 30px; letter-spacing: 2px; color: #ffbe00; margin: 6px 0 2px; }
+  .sub { color: #9a9ab0; font-size: 14px; margin-bottom: 20px; }
+  input { width: 100%; padding: 13px; margin: 6px 0; border-radius: 10px;
+          border: 1px solid #33334a; background: #0e0e18; color: #fff; font-size: 16px; }
+  button { width: 100%; padding: 13px; margin: 8px 0 4px; border: 0; border-radius: 10px;
+           background: #ffbe00; color: #111; font-size: 16px; font-weight: bold; cursor: pointer; }
+  button:active { transform: scale(.98); }
+  .ghost { background: transparent; color: #ffbe00; border: 1px solid #ffbe00; }
+  .msg { min-height: 20px; font-size: 14px; margin: 8px 0; color: #ff6b6b; }
+  .ok { color: #4ade80 !important; }
+  .days { display: flex; gap: 8px; }
+  .days button { background: #22223a; color: #fff; }
+  .days button.sel { background: #ffbe00; color: #111; }
+  .key { background: #0e0e18; border: 1px dashed #ffbe00; border-radius: 10px;
+         padding: 14px; font-size: 18px; letter-spacing: 1px; word-break: break-all; margin: 10px 0; }
+  .hidden { display: none; }
+  .small { color: #9a9ab0; font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="crown">👑</div>
+  <h1>GOALKINGX</h1>
+  <div class="sub">Free Key Website</div>
+
+  <div id="auth">
+    <input id="user" placeholder="Username" autocomplete="username">
+    <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
+    <div class="msg" id="authMsg"></div>
+    <button onclick="login()">Login</button>
+    <button class="ghost" onclick="signup()">Naya Account Banao</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="sub" id="welcome"></div>
+    <div class="days">
+      <button id="d1" onclick="setDays(1)">1 Din</button>
+      <button id="d7" class="sel" onclick="setDays(7)">7 Din</button>
+      <button id="d30" onclick="setDays(30)">30 Din</button>
+    </div>
+    <button onclick="makeKey()">🔑 Free Key Banao</button>
+    <div id="keyBox" class="hidden">
+      <div class="key" id="keyText"></div>
+      <div class="small" id="keyInfo"></div>
+      <button class="ghost" onclick="copyKey()">Key Copy Karo</button>
+    </div>
+    <div class="msg ok" id="panelMsg"></div>
+    <button class="ghost" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="small">👑 GOALKINGX_OFC</div>
+</div>
+
+<script>
+let days = 7;
+const $ = id => document.getElementById(id);
+const users = () => JSON.parse(localStorage.getItem('gkx_users') || '{}');
+const saveUsers = u => localStorage.setItem('gkx_users', JSON.stringify(u));
+function hash(s){ let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+
+function signup(){
+  const u = $('user').value.trim(), p = $('pass').value;
+  if (!u || p.length < 4) return msg('authMsg', 'Username aur 4+ akshar ka password likho');
+  const all = users();
+  if (all[u]) return msg('authMsg', 'Ye username pehle se hai, login karo');
+  all[u] = hash(p); saveUsers(all);
+  msg('authMsg', 'Account ban gaya! Ab login karo', true);
+}
+function login(){
+  const u = $('user').value.trim(), p = $('pass').value;
+  const all = users();
+  if (!all[u]) return msg('authMsg', 'Account nahi mila, pehle account banao');
+  if (all[u] !== hash(p)) return msg('authMsg', 'Password galat hai');
+  localStorage.setItem('gkx_login', u);
+  showPanel(u);
+}
+function logout(){ localStorage.removeItem('gkx_login'); location.reload(); }
+function showPanel(u){
+  $('auth').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  $('welcome').textContent = 'Namaste, ' + u + ' 👋';
+}
+function setDays(d){
+  days = d;
+  [1,7,30].forEach(x => $('d'+x).classList.toggle('sel', x === d));
+}
+function makeKey(){
+  const part = () => Math.random().toString(36).slice(2,6).toUpperCase();
+  const key = 'GKX-' + part() + '-' + part() + '-' + part() + '-' + part();
+  const exp = new Date(Date.now() + days * 864e5);
+  $('keyText').textContent = key;
+  $('keyInfo').textContent = days + ' din ki key, ' + exp.toLocaleDateString('en-IN') + ' tak chalegi';
+  $('keyBox').classList.remove('hidden');
+  msg('panelMsg', '');
+}
+function copyKey(){
+  navigator.clipboard.writeText($('keyText').textContent);
+  msg('panelMsg', 'Key copy ho gayi ✅', true);
+}
+function msg(id, text, ok){
+  const el = $(id); el.textContent = text;
+  el.classList.toggle('ok', !!ok);
+}
+const logged = localStorage.getItem('gkx_login');
+if (logged) showPanel(logged);
+</script>
+</body>
+</html>
