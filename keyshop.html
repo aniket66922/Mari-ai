@@ -164,6 +164,11 @@ summary::-webkit-details-marker{display:none}
       <button class="ghost" onclick="copyText(me && me.key || '','Key copied ✅')">Copy Key</button>
       <button class="danger" onclick="blockMyKey()">🚫 Block My Key</button>
       <button class="danger" onclick="banMyKey()">⛔ Ban My Key</button>
+      <p class="note" style="margin-top:18px">🔄 Reset Key</p>
+      <input id="resetDays" type="number" value="30" min="1" max="3650" placeholder="New key days">
+      <div class="key" id="resetKeyBox">New key will appear here</div>
+      <button onclick="resetMyKeyBox()">🔄 Reset Key</button>
+      <button class="ghost" onclick="copyText(lastReset,'New key copied ✅')">Copy New Key</button>
       <p class="msg ok" id="panelMsg"></p>
     </div>
   </div>
@@ -222,7 +227,7 @@ const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
 const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
-let me=null, myUid=null, lastRef='', lastCustom='', days=7, allUsers=[], roleFilter='all';
+let me=null, myUid=null, lastRef='', lastCustom='', lastReset='', days=7, allUsers=[], roleFilter='all';
 
 function msg(id,t,ok){ const e=$(id); if(e){ e.textContent=t; e.classList.toggle('ok',!!ok);} }
 function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
@@ -371,9 +376,7 @@ function renderNetwork(){
   allUsers.forEach(u=>{ const k=u.referredByUid||''; (byParent[k]=byParent[k]||[]).push(u); });
   function tree(uid,depth){
     return (byParent[uid]||[]).map(u=>
-      '<div class="user" style="margin-left:'+(depth*22)+'px"><div class="name">'+u.username+'</div>'
-      +'<span class="badge '+(u.status!=='active'?u.status:'')+'">'+LABELS[u.role]+' • '+u.status+'</span>'
-      +'<div class="meta">'+keyState(u)+'</div></div>'
+      '<div style="margin-left:'+(depth*22)+'px">'+userCard(u)+'</div>'
       + tree(u.uid,depth+1)
     ).join('');
   }
@@ -382,6 +385,26 @@ function renderNetwork(){
 }
 function myBalance(){ if(me && me.role==='owner') return Infinity; return (me && typeof me.balance==='number') ? me.balance : 50; }
 function balanceText(){ return (me && me.role==='owner') ? 'Unlimited' : String(myBalance()); }
+async function resetMyKeyBox(){
+  try{
+    const d=Math.max(1,parseInt($('resetDays').value,10)||30);
+    if(myBalance()<d) return msg('panelMsg','Balance kam hai. Chahiye '+d+', hai '+myBalance());
+    const key=genKey();
+    const exp=new Date(Date.now()+d*864e5);
+    me.balance=(me.role==='owner'?me.balance:myBalance()-d);
+    await db.collection('users').doc(myUid).update({
+      balance:me.balance,key,keyDays:d,keyBanned:false,
+      keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
+      keyExpires:firebase.firestore.Timestamp.fromDate(exp)
+    });
+    lastReset=key; me.key=key;
+    $('resetKeyBox').textContent=key;
+    $('myKey').textContent=key;
+    $('balanceAmt').textContent=balanceText();
+    $('helloName').textContent=me.username+' ('+balanceText()+')';
+    msg('panelMsg','Key reset ho gayi ✅',true);
+  }catch(e){ msg('panelMsg','Reset failed: '+e.message); }
+}
 function canControl(u){
   if(!me||u.uid===myUid) return false;
   if(RANKS[me.role]>RANKS[u.role]) return true;
@@ -402,7 +425,7 @@ async function act(uid,action){
   try{
     if(action==='block') await ref.update({status:'blocked'});
     else if(action==='unblock'||action==='unban') await ref.update({status:'active'});
-    else if(action==='ban') await ref.update({status:'banned'});
+    else if(action==='ban') await ref.update({status:'banned',key:'',keyDays:0,keyExpires:null,keyBanned:true});
     else if(action==='keyreset'){
       const d=parseInt(prompt(u.username+' new key for how many days?','30'),10);
       if(!d||d<1) return;
