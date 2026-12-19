@@ -22,7 +22,7 @@ button{width:100%;background:linear-gradient(90deg,#7c83ff,#a5b4ff);border:none;
 .ok{color:#4ade80}
 .hidden{display:none}
 .key{background:#0a0a0f;border:1px dashed #8b93ff;border-radius:10px;padding:14px;text-align:center;font-size:17px;letter-spacing:1px;word-break:break-all;margin:10px 0 6px}
-.note{text-align:center;color:#9ca3af;font-size:14px;margin:6px 0 12px;line-height:1.6}
+.note{text-align:center;color:#9ca3af;font-size:14px;margin:6px 0 12px;line-height:1.7}
 .badge{display:inline-block;padding:3px 10px;border-radius:20px;background:#2a2a45;color:#a5b4ff;font-size:13px;font-weight:bold}
 .badge.blocked{background:#4a3517;color:#ffb020}
 .badge.banned{background:#4a1717;color:#ff6b6b}
@@ -38,22 +38,23 @@ summary::-webkit-details-marker{display:none}
 .days{display:flex;gap:8px;margin-bottom:12px}
 .days button{background:#1c1c28;color:#fff;font-size:15px;padding:12px;margin:0}
 .days button.sel{background:linear-gradient(90deg,#7c83ff,#a5b4ff);color:#10101a}
-
 #menuBtn{position:fixed;top:14px;left:14px;width:46px;height:46px;border-radius:12px;background:#1a1a28;color:#fff;font-size:22px;border:1px solid #2c2c3a;z-index:20;padding:0;margin:0}
 #drawer{position:fixed;top:0;left:-300px;width:280px;max-width:85vw;height:100vh;background:#101018;border-right:1px solid #262633;z-index:30;transition:left .25s;padding:22px 16px;overflow-y:auto}
 #drawer.open{left:0}
 #drawer h3{font-size:20px;margin-bottom:6px}
 #drawer .who{color:#9ca3af;font-size:14px;margin-bottom:18px}
 #drawer button{display:block;width:100%;text-align:left;background:transparent;color:#fff;border:none;padding:13px 10px;font-size:16px;border-radius:10px;margin:2px 0}
-#drawer button:active{background:#1c1c28}
 #drawer .sec{color:#9ca3af;font-size:13px;margin:16px 10px 6px;letter-spacing:1px}
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:25;display:none}
 #shade.open{display:block}
 .groupTitle{font-size:18px;margin:18px 0 10px}
-
 .blueKey{color:#6ea8ff;background:#0d1526;border:1px solid #1d3357;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:15px;line-height:1.6;word-break:break-all}
 .blueKey b{letter-spacing:1px}
 .blueKey span{color:#9db9e8;font-size:11px;filter:blur(1px)}
+.helloWrap{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.hello{font-family:'Snell Roundhand','Brush Script MT','Segoe Script',cursive;font-size:110px;line-height:1.1;
+  background:linear-gradient(90deg,#7c83ff,#e879f9,#fbbf24,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+.helloName{color:#9ca3af;font-size:18px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -62,9 +63,11 @@ summary::-webkit-details-marker{display:none}
 <div id="drawer">
   <h3>👑 GOALKINGX</h3>
   <div class="who" id="drawerWho">Panel</div>
-  <button onclick="goSection('top')">🏠 Dashboard</button>
-  <button onclick="goSection('refSection')">🎟️ Referral Key</button>
-  <button onclick="goSection('myKey')">🔑 Meri Key</button>
+  <button onclick="showPage('dashboard')">🏠 Dashboard</button>
+  <button onclick="showPage('referral')">🎟️ Referral Key</button>
+  <button onclick="showPage('custom')">✏️ Custom Key</button>
+  <button onclick="showPage('mykey')">🔑 Meri Key</button>
+  <button onclick="showPage('recent')">🕐 Recent 10 Key</button>
   <div class="sec">LOG</div>
   <button onclick="filterRole('all')">👥 Sab Log <span id="cAll"></span></button>
   <button onclick="filterRole('superadmin')">⭐ Super Admin <span id="cSuper"></span></button>
@@ -74,7 +77,8 @@ summary::-webkit-details-marker{display:none}
   <div class="sec">ACCOUNT</div>
   <button onclick="logout()">🚪 Logout</button>
 </div>
-<div class="brand" id="top">👑 GOALKINGX</div>
+
+<div class="brand">👑 GOALKINGX</div>
 <div class="top">
   <h1 id="title">Panel</h1>
   <p id="subtitle">Login karo</p>
@@ -94,42 +98,73 @@ summary::-webkit-details-marker{display:none}
 </div>
 
 <div id="panelBox" class="hidden">
-  <div class="card" id="dashCard">
-    <h2 id="helloName">Hello 👋</h2>
-    <p class="sub" id="helloSub"></p>
-    <p class="note">🕐 Recent 10 Key</p>
-    <div id="recentKeys"></div>
-    <button onclick="goSection('refSection')">🎟️ Apni Referral Key Nikalo</button>
-  </div>
-  <div class="card">
-    <h2 id="welcome"></h2>
-    <p class="note" id="myInfo"></p>
-    <div id="refSection">
-    <p class="note">Referral Key — har bar nayi niklegi, ek bar chalegi</p>
-    <div class="key" id="myRef">Button dabakar nayi referral key nikalo</div>
-    <button onclick="makeReferral()">🎟️ Nayi Referral Key Nikalo</button>
-    <button class="ghost" onclick="copyText(lastRef,'Referral key copy ho gayi ✅')">Referral Key Copy Karo</button>
-    <p class="note" id="refList"></p>
+
+  <div class="page" id="page-dashboard">
+    <div class="helloWrap">
+      <div class="hello">hello</div>
+      <div class="helloName" id="helloName"></div>
     </div>
-    <p class="note" style="margin-top:16px">Meri Key</p>
-    <div class="key" id="myKey">Key nahi bani</div>
-    <p class="note" id="myKeyInfo"></p>
-    <div class="days">
-      <button id="d1" onclick="setDays(1)">1 Din</button>
-      <button id="d7" class="sel" onclick="setDays(7)">7 Din</button>
-      <button id="d30" onclick="setDays(30)">30 Din</button>
-    </div>
-    <button onclick="makeMyKey()">🔑 Free Key Banao / Reset</button>
-    <button class="ghost" onclick="copyText(me && me.key || '','Key copy ho gayi ✅')">Key Copy Karo</button>
-    <p class="msg ok" id="panelMsg"></p>
-    <button class="ghost" onclick="logout()">Logout</button>
   </div>
 
-  <div class="card" id="usersCard">
-    <h2>👥 Users</h2>
-    <p class="sub" id="usersSub"></p>
-    <div id="usersList"></div>
+  <div class="page hidden" id="page-referral">
+    <div class="card">
+      <h2>🎟️ Referral Key</h2>
+      <p class="sub">Pehle level set karo, phir key nikalo. Banda usi level ka banega. Har key ek bar chalegi.</p>
+      <select id="refLevel"></select>
+      <div class="key" id="myRef">Level chun kar key nikalo</div>
+      <button onclick="makeReferral()">🎟️ Referral Key Nikalo</button>
+      <button class="ghost" onclick="copyText(lastRef,'Referral key copy ho gayi ✅')">Referral Key Copy Karo</button>
+      <p class="note" id="refList"></p>
+      <p class="msg ok" id="refMsg"></p>
+    </div>
   </div>
+
+  <div class="page hidden" id="page-custom">
+    <div class="card">
+      <h2>✏️ Custom Key</h2>
+      <p class="sub">Apni marzi ki key banao.</p>
+      <input id="customText" placeholder="Key ka naam, jaise ANIKET">
+      <input id="customDays" type="number" value="30" min="1" max="3650" placeholder="Kitne din">
+      <div class="key" id="customKey">Custom key yahan aayegi</div>
+      <p class="note" id="customInfo"></p>
+      <button onclick="makeCustomKey()">✏️ Custom Key Banao</button>
+      <button class="ghost" onclick="copyText(lastCustom,'Custom key copy ho gayi ✅')">Custom Key Copy Karo</button>
+      <p class="msg ok" id="customMsg"></p>
+    </div>
+  </div>
+
+  <div class="page hidden" id="page-mykey">
+    <div class="card">
+      <h2>🔑 Meri Key</h2>
+      <div class="key" id="myKey">Key nahi bani</div>
+      <p class="note" id="myKeyInfo"></p>
+      <div class="days">
+        <button id="d1" onclick="setDays(1)">1 Din</button>
+        <button id="d7" class="sel" onclick="setDays(7)">7 Din</button>
+        <button id="d30" onclick="setDays(30)">30 Din</button>
+      </div>
+      <button onclick="makeMyKey()">🔑 Free Key Banao / Reset</button>
+      <button class="ghost" onclick="copyText(me && me.key || '','Key copy ho gayi ✅')">Key Copy Karo</button>
+      <p class="msg ok" id="panelMsg"></p>
+    </div>
+  </div>
+
+  <div class="page hidden" id="page-recent">
+    <div class="card">
+      <h2>🕐 Recent 10 Key</h2>
+      <div id="recentKeys"></div>
+      <button onclick="showPage('referral')">🎟️ Apni Referral Key Nikalo</button>
+    </div>
+  </div>
+
+  <div class="page hidden" id="page-users">
+    <div class="card">
+      <h2>👥 Log</h2>
+      <p class="sub" id="usersSub"></p>
+      <div id="usersList"></div>
+    </div>
+  </div>
+
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -152,98 +187,185 @@ const $ = id => document.getElementById(id);
 const emailOf = u => u.toLowerCase().replace(/[^a-z0-9._-]/g,'') + '@goalkingx.app';
 const RANKS = {owner:5, superadmin:4, admin:3, reseller:2, user:1};
 const LABELS = {owner:'👑 Owner', superadmin:'⭐ Super Admin', admin:'🛡️ Admin', reseller:'🏪 Reseller', user:'👤 User'};
-let me = null, myUid = null, myRefCode = '', lastRef = '', days = 7, capAns = 0, allUsers = [], roleFilter = 'all';
+let me=null, myUid=null, lastRef='', lastCustom='', days=7, allUsers=[], roleFilter='all';
 
-function msg(id,t,ok){ const e=$(id); e.textContent=t; e.classList.toggle('ok',!!ok); }
+function msg(id,t,ok){ const e=$(id); if(e){ e.textContent=t; e.classList.toggle('ok',!!ok);} }
 function togglePass(id,btn){ const e=$(id); e.type=e.type==='password'?'text':'password'; btn.textContent=e.type==='password'?'👁️':'🙈'; }
 function copyText(t,okMsg){
-  if(!t) return msg('panelMsg','Copy karne ke liye kuch nahi hai');
-  navigator.clipboard.writeText(t); msg('panelMsg',okMsg,true);
+  if(!t) return;
+  navigator.clipboard.writeText(t);
+  ['refMsg','customMsg','panelMsg'].forEach(id=>msg(id,okMsg,true));
 }
 function genKey(){
   const part=()=>Math.random().toString(36).slice(2,6).toUpperCase();
   return 'GKX-'+part()+'-'+part()+'-'+part()+'-'+part();
 }
-function genRef(u){
-  return (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase() || 'GKX') +
-         Math.random().toString(36).slice(2,6).toUpperCase();
-}
 function fmtDate(ts){
   if(!ts) return '-';
-  const d = ts.toDate ? ts.toDate() : new Date(ts);
-  return d.toLocaleDateString('en-IN') + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const d=ts.toDate?ts.toDate():new Date(ts);
+  return d.toLocaleDateString('en-IN')+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
 }
 function keyState(u){
   if(!u.key) return 'Key nahi bani';
-  const exp = u.keyExpires && u.keyExpires.toDate ? u.keyExpires.toDate() : null;
-  if(exp && exp < new Date()) return '⏰ Key khatam ho gayi';
+  const exp=u.keyExpires&&u.keyExpires.toDate?u.keyExpires.toDate():null;
+  if(exp&&exp<new Date()) return '⏰ Key khatam ho gayi';
   return '✅ Key chal rahi hai';
 }
+function toggleDrawer(){ $('drawer').classList.toggle('open'); $('shade').classList.toggle('open'); }
+function closeDrawer(){ $('drawer').classList.remove('open'); $('shade').classList.remove('open'); }
+function showPage(name){
+  closeDrawer();
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  $('page-'+name).classList.remove('hidden');
+  window.scrollTo({top:0});
+}
+function filterRole(r){ roleFilter=r; showPage('users'); renderUsers(); }
 
 async function ensureProfile(user){
-  const ref = db.collection('users').doc(user.uid);
-  const snap = await ref.get();
-  if (snap.exists) return snap.data();
-  const username = (localStorage.getItem('gkx_login') || user.email.split('@')[0]).toLowerCase();
-  if (username !== 'malik.ang') return null;
-  const code = genRef(username);
-  const profile = {
-    username, role:'owner', status:'active', referralCode:code, referredBy:'',
-    key:'', keyDays:0, keyCreated:null, keyExpires:null,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  };
+  const ref=db.collection('users').doc(user.uid);
+  const snap=await ref.get();
+  if(snap.exists) return snap.data();
+  const username=(localStorage.getItem('gkx_login')||user.email.split('@')[0]).toLowerCase();
+  if(username!=='malik.ang') return null;
+  const profile={username,role:'owner',status:'active',referralCode:'',referredBy:'',referredByUid:'',
+    key:'',keyDays:0,keyCreated:null,keyExpires:null,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   await ref.set(profile);
-  await db.collection('referrals').doc(code).set({uid:user.uid, username, role:'owner'});
   return profile;
 }
+async function login(){
+  const u=$('user').value.trim().toLowerCase(),p=$('pass').value;
+  try{
+    localStorage.setItem('gkx_login',u);
+    await auth.signInWithEmailAndPassword(emailOf(u),p);
+  }catch(e){ msg('loginMsg','Username ya password galat hai'); }
+}
+async function logout(){ await auth.signOut(); location.reload(); }
+function setDays(d){ days=d; [1,7,30].forEach(x=>$('d'+x).classList.toggle('sel',x===d)); }
 
 async function makeReferral(){
   try{
-    const code = 'GKX-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
+    const target=$('refLevel').value;
+    if(!target) return msg('refMsg','Pehle level set karo');
+    if(RANKS[target]>=RANKS[me.role]) return msg('refMsg','Apne se neeche ka level hi de sakte ho');
+    const code='GKX-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
     await db.collection('referrals').doc(code).set({
-      uid: myUid, giverUid: myUid, username: me.username, role: me.role,
-      used: false, usedBy: '', usedByName: '',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      uid:myUid,giverUid:myUid,username:me.username,role:me.role,targetRole:target,
+      used:false,usedBy:'',usedByName:'',
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    lastRef = code;
-    $('myRef').textContent = code;
-    msg('panelMsg','Nayi referral key ban gayi ✅',true);
+    lastRef=code;
+    $('myRef').textContent=code;
+    msg('refMsg',LABELS[target]+' ki referral key ban gayi ✅',true);
     loadRefList();
-  }catch(e){ msg('panelMsg','Referral key nahi bani: '+e.message); }
+  }catch(e){ msg('refMsg','Referral key nahi bani: '+e.message); }
 }
 async function loadRefList(){
   try{
-    const snap = await db.collection('referrals').where('giverUid','==',myUid).get();
-    const rows = snap.docs.map(d=>Object.assign({code:d.id}, d.data()))
+    const snap=await db.collection('referrals').where('giverUid','==',myUid).get();
+    const rows=snap.docs.map(d=>Object.assign({code:d.id},d.data()))
+      .filter(r=>r.targetRole)
       .sort((a,b)=>((b.createdAt&&b.createdAt.seconds)||0)-((a.createdAt&&a.createdAt.seconds)||0))
       .slice(0,10);
-    $('refList').innerHTML = rows.length
-      ? rows.map(r=>r.code+' — '+(r.used?'✅ use ho gayi ('+(r.usedByName||'')+')':'🟢 baki hai')).join('<br>')
+    $('refList').innerHTML=rows.length
+      ? rows.map(r=>r.code+' — '+LABELS[r.targetRole]+' — '+(r.used?'✅ use ho gayi ('+(r.usedByName||'')+')':'🟢 baki hai')).join('<br>')
       : 'Abhi koi referral key nahi nikali';
   }catch(e){ $('refList').textContent=''; }
 }
-function toggleDrawer(){
-  $('drawer').classList.toggle('open');
-  $('shade').classList.toggle('open');
+async function makeCustomKey(){
+  try{
+    const name=($('customText').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')||'GKX').slice(0,12);
+    const d=Math.max(1,parseInt($('customDays').value,10)||30);
+    const key='GKX-'+name+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+    const exp=new Date(Date.now()+d*864e5);
+    await db.collection('users').doc(myUid).update({
+      key,keyDays:d,
+      keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
+      keyExpires:firebase.firestore.Timestamp.fromDate(exp)
+    });
+    lastCustom=key; me.key=key;
+    $('customKey').textContent=key;
+    $('customInfo').textContent=d+' din ki key, '+exp.toLocaleDateString('en-IN')+' tak chalegi';
+    msg('customMsg','Custom key ban gayi ✅',true);
+    loadPanel(auth.currentUser);
+  }catch(e){ msg('customMsg','Custom key nahi bani: '+e.message); }
 }
-function goSection(id){
-  toggleDrawer();
-  const e=$(id); if(e) e.scrollIntoView({behavior:'smooth'});
+async function makeMyKey(){
+  const exp=new Date(Date.now()+days*864e5);
+  await db.collection('users').doc(myUid).update({
+    key:genKey(),keyDays:days,
+    keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
+    keyExpires:firebase.firestore.Timestamp.fromDate(exp)
+  });
+  msg('panelMsg','Nayi key ban gayi ✅',true);
+  loadPanel(auth.currentUser);
 }
-function filterRole(r){
-  roleFilter=r; toggleDrawer(); renderUsers();
-  const e=$('usersCard'); if(e) e.scrollIntoView({behavior:'smooth'});
+function canControl(u){
+  if(!me||u.uid===myUid) return false;
+  if(RANKS[me.role]>RANKS[u.role]) return true;
+  if(me.role==='reseller'&&u.referredByUid===myUid&&u.role==='user') return true;
+  return false;
+}
+function visibleUsers(){
+  return allUsers.filter(u=>{
+    if(u.uid===myUid) return false;
+    if(RANKS[me.role]>=3) return RANKS[u.role]<RANKS[me.role];
+    if(me.role==='reseller') return u.referredByUid===myUid;
+    return false;
+  }).sort((a,b)=>RANKS[b.role]-RANKS[a.role]);
+}
+async function act(uid,action){
+  const u=allUsers.find(x=>x.uid===uid); if(!u) return;
+  const ref=db.collection('users').doc(uid);
+  try{
+    if(action==='block') await ref.update({status:'blocked'});
+    else if(action==='unblock'||action==='unban') await ref.update({status:'active'});
+    else if(action==='ban') await ref.update({status:'banned'});
+    else if(action==='keyreset'){
+      const d=parseInt(prompt(u.username+' ki nayi key kitne din ki?','30'),10);
+      if(!d||d<1) return;
+      await ref.update({key:genKey(),keyDays:d,
+        keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
+        keyExpires:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+d*864e5))});
+    }
+    else if(action==='keyoff') await ref.update({key:'',keyDays:0,keyExpires:null});
+    else if(action.startsWith('role:')) await ref.update({role:action.slice(5)});
+    loadPanel(auth.currentUser);
+  }catch(e){ alert('Nahi hua: '+e.message); }
+}
+function userCard(u){
+  const ctrl=canControl(u);
+  const roles=Object.keys(RANKS).filter(r=>RANKS[r]<RANKS[me.role]&&r!==u.role);
+  let menu='';
+  if(ctrl){
+    menu='<details><summary>⋮</summary><div class="menu">'
+      +(u.status!=='blocked'?'<button class="ghost" onclick="act(\''+u.uid+'\',\'block\')">🚫 Block Karo</button>'
+                             :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✅ Unblock Karo</button>')
+      +(u.status!=='banned'?'<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⛔ Ban Karo</button>'
+                            :'<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Ban Hatao</button>')
+      +'<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Key Reset Karo</button>'
+      +'<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Key Band Karo</button>'
+      +roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+' Banao</button>').join('')
+      +'</div></details>';
+  }
+  return '<div class="user"><div class="row"><div>'
+    +'<div class="name">'+u.username+'</div>'
+    +'<span class="badge '+(u.status!=='active'?u.status:'')+'">'+LABELS[u.role]+' • '+u.status+'</span>'
+    +'</div>'+menu+'</div>'
+    +'<div class="meta">Key: '+(u.key||'nahi bani')+'<br>'
+    +keyState(u)+(u.keyExpires?' • Khatam: '+fmtDate(u.keyExpires):'')+'<br>'
+    +'Account bana: '+fmtDate(u.createdAt)+'</div></div>';
 }
 function renderUsers(){
-  const list = visibleUsers().filter(u=>roleFilter==='all' || u.role===roleFilter);
-  const groups = ['superadmin','admin','reseller','user'];
+  const list=visibleUsers().filter(u=>roleFilter==='all'||u.role===roleFilter);
   let html='';
-  groups.forEach(g=>{
+  ['superadmin','admin','reseller','user'].forEach(g=>{
     const rows=list.filter(u=>u.role===g);
-    if(rows.length) html += '<div class="groupTitle">'+LABELS[g]+' ('+rows.length+')</div>' + rows.map(userCard).join('');
+    if(rows.length) html+='<div class="groupTitle">'+LABELS[g]+' ('+rows.length+')</div>'+rows.map(userCard).join('');
   });
-  $('usersList').innerHTML = html || '<p class="note">Is level par abhi koi nahi hai.</p>';
+  $('usersList').innerHTML=html||'<p class="note">Is level par abhi koi nahi hai.</p>';
   const all=visibleUsers();
+  $('usersSub').textContent=all.length+' log tumhare control mein hain. Har naam ke side 3 dot ⋮ dabakar sab control karo.';
   $('cAll').textContent='('+all.length+')';
   $('cSuper').textContent='('+all.filter(u=>u.role==='superadmin').length+')';
   $('cAdmin').textContent='('+all.filter(u=>u.role==='admin').length+')';
@@ -251,161 +373,48 @@ function renderUsers(){
   $('cUser').textContent='('+all.filter(u=>u.role==='user').length+')';
 }
 function maskKey(k){
-  if(!k) return '';
-  const parts=k.split('-');
-  return parts.map((x,i)=> i===0 ? x : x.slice(0,2)+'••').join('-');
+  return k.split('-').map((x,i)=>i===0?x:x.slice(0,2)+'••').join('-');
 }
-function renderDashboard(){
-  $('helloName').textContent = 'Hello, ' + me.username + ' 👋';
-  $('helloSub').textContent = LABELS[me.role] + ' • GOALKINGX mein swagat hai';
-  const mine = me.key ? [{username:me.username, role:me.role, key:me.key, keyCreated:me.keyCreated, keyExpires:me.keyExpires}] : [];
-  const rows = mine.concat(visibleUsers().filter(u=>u.key))
+function renderRecent(){
+  const mine=me.key?[{key:me.key,keyCreated:me.keyCreated}]:[];
+  const rows=mine.concat(visibleUsers().filter(u=>u.key))
     .sort((a,b)=>((b.keyCreated&&b.keyCreated.seconds)||0)-((a.keyCreated&&a.keyCreated.seconds)||0))
     .slice(0,10);
-  $('recentKeys').innerHTML = rows.length
+  $('recentKeys').innerHTML=rows.length
     ? rows.map(u=>'<div class="blueKey"><b>'+maskKey(u.key)+'</b> <span>'+fmtDate(u.keyCreated)+'</span></div>').join('')
-    : '<p class="note">Abhi koi key nahi bani. Pehli key tum nikalo 👇</p>';
+    : '<p class="note">Abhi koi key nahi bani.</p>';
 }
-async function login(){
-  const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
-  try{
-    localStorage.setItem('gkx_login',u);
-    await auth.signInWithEmailAndPassword(emailOf(u),p);
-  }catch(e){
-    msg('loginMsg','Username ya password galat hai');
-  }
-}
-async function logout(){ await auth.signOut(); location.reload(); }
-function setDays(d){ days=d; [1,7,30].forEach(x=>$('d'+x).classList.toggle('sel',x===d)); }
-
-async function makeMyKey(){
-  const exp = new Date(Date.now()+days*864e5);
-  await db.collection('users').doc(myUid).update({
-    key: genKey(), keyDays: days,
-    keyCreated: firebase.firestore.FieldValue.serverTimestamp(),
-    keyExpires: firebase.firestore.Timestamp.fromDate(exp)
-  });
-  msg('panelMsg','Nayi key ban gayi ✅',true);
-  await loadPanel(auth.currentUser);
-}
-
-function canControl(u){
-  if(!me || u.uid===myUid) return false;
-  if(RANKS[me.role] > RANKS[u.role]) return true;
-  if(me.role==='reseller' && u.referredByUid===myUid && u.role==='user') return true;
-  return false;
-}
-function visibleUsers(){
-  return allUsers.filter(u=>{
-    if(u.uid===myUid) return false;
-    if(RANKS[me.role] >= 3) return RANKS[u.role] < RANKS[me.role];
-    if(me.role==='reseller') return u.referredByUid===myUid;
-    return false;
-  }).sort((a,b)=>RANKS[b.role]-RANKS[a.role]);
-}
-
-async function act(uid, action){
-  const u = allUsers.find(x=>x.uid===uid);
-  if(!u) return;
-  const ref = db.collection('users').doc(uid);
-  try{
-    if(action==='block') await ref.update({status:'blocked'});
-    else if(action==='unblock' || action==='unban') await ref.update({status:'active'});
-    else if(action==='ban') await ref.update({status:'banned'});
-    else if(action==='keyreset'){
-      const d = parseInt(prompt(u.username+' ki nayi key kitne din ki?','30'),10);
-      if(!d || d<1) return;
-      await ref.update({
-        key: genKey(), keyDays:d,
-        keyCreated: firebase.firestore.FieldValue.serverTimestamp(),
-        keyExpires: firebase.firestore.Timestamp.fromDate(new Date(Date.now()+d*864e5))
-      });
-    }
-    else if(action==='keyoff'){
-      await ref.update({key:'', keyDays:0, keyExpires:null});
-    }
-    else if(action.startsWith('role:')){
-      const role = action.slice(5);
-      await ref.update({role});
-      if(u.referralCode) await db.collection('referrals').doc(u.referralCode).update({role}).catch(()=>{});
-    }
-    msg('panelMsg','Ho gaya ✅',true);
-    await loadPanel(auth.currentUser);
-  }catch(e){
-    msg('panelMsg','Nahi hua: '+e.message);
-  }
-}
-
-function userCard(u){
-  const ctrl = canControl(u);
-  const roles = Object.keys(RANKS).filter(r=>RANKS[r]<RANKS[me.role] && r!==u.role);
-  let menu = '';
-  if(ctrl){
-    menu = '<details><summary>⋮</summary><div class="menu">'
-      + (u.status!=='blocked' ? '<button class="ghost" onclick="act(\''+u.uid+'\',\'block\')">🚫 Block Karo</button>'
-                               : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unblock\')">✅ Unblock Karo</button>')
-      + (u.status!=='banned' ? '<button class="danger" onclick="act(\''+u.uid+'\',\'ban\')">⛔ Ban Karo</button>'
-                              : '<button class="ghost" onclick="act(\''+u.uid+'\',\'unban\')">✅ Ban Hatao</button>')
-      + '<button class="ghost" onclick="act(\''+u.uid+'\',\'keyreset\')">🔑 Key Reset Karo</button>'
-      + '<button class="danger" onclick="act(\''+u.uid+'\',\'keyoff\')">🗑️ Key Band Karo</button>'
-      + roles.map(r=>'<button class="ghost" onclick="act(\''+u.uid+'\',\'role:'+r+'\')">'+LABELS[r]+' Banao</button>').join('')
-      + '</div></details>';
-  }
-  return '<div class="user"><div class="row"><div>'
-    + '<div class="name">'+u.username+'</div>'
-    + '<span class="badge '+(u.status!=='active'?u.status:'')+'">'+LABELS[u.role]+' • '+u.status+'</span>'
-    + '</div>'+menu+'</div>'
-    + '<div class="meta">'
-    + 'Referral code: '+(u.referralCode||'-')+'<br>'
-    + 'Kiske code se bana: '+(u.referredBy||'-')+'<br>'
-    + 'Key: '+(u.key||'nahi bani')+'<br>'
-    + keyState(u)+(u.keyExpires?' • Khatam: '+fmtDate(u.keyExpires):'')+'<br>'
-    + 'Account bana: '+fmtDate(u.createdAt)
-    + '</div></div>';
-}
-
 async function loadPanel(user){
-  myUid = user.uid;
-  me = await ensureProfile(user);
+  myUid=user.uid;
+  me=await ensureProfile(user);
   if(!me){
-    msg('loginMsg','Tumhara profile nahi mila. Referral code se naya account banao.');
+    msg('loginMsg','Tumhara profile nahi mila. Referral key se naya account banao.');
     await auth.signOut(); return;
   }
-  if(me.status==='blocked' || me.status==='banned'){
-    msg('loginMsg', me.status==='banned' ? 'Tumhara account ban hai' : 'Tumhara account block hai');
+  if(me.status==='blocked'||me.status==='banned'){
+    msg('loginMsg',me.status==='banned'?'Tumhara account ban hai':'Tumhara account block hai');
     await auth.signOut(); return;
   }
-  myRefCode = me.referralCode || '';
   $('loginBox').classList.add('hidden');
   $('panelBox').classList.remove('hidden');
-  $('title').textContent = LABELS[me.role].replace(/^\S+\s/,'') + ' Panel';
-  $('subtitle').textContent = 'GOALKINGX control';
-  $('welcome').textContent = 'Namaste, ' + me.username;
-  $('drawerWho').textContent = me.username + ' • ' + LABELS[me.role];
-  $('myInfo').innerHTML = '<span class="badge">'+LABELS[me.role]+'</span>';
-  if(me.role==='user'){ $('refSection').classList.add('hidden'); } else { loadRefList(); }
-
-  $('myKey').textContent = me.key || 'Key nahi bani';
-  $('myKeyInfo').textContent = me.key ? keyState(me)+' • Khatam: '+fmtDate(me.keyExpires) : 'Neeche din chun kar key banao';
-  if(me.role==='user'){
-    $('usersCard').classList.add('hidden');
-    renderDashboard();
-    return;
-  }
-  $('usersCard').classList.remove('hidden');
+  $('title').textContent=LABELS[me.role].replace(/^\S+\s/,'')+' Panel';
+  $('subtitle').textContent='GOALKINGX control';
+  $('drawerWho').textContent=me.username+' • '+LABELS[me.role];
+  $('helloName').textContent=me.username;
+  $('myKey').textContent=me.key||'Key nahi bani';
+  $('myKeyInfo').textContent=me.key?keyState(me)+' • Khatam: '+fmtDate(me.keyExpires):'Neeche din chun kar key banao';
+  const levels=Object.keys(RANKS).filter(r=>RANKS[r]<RANKS[me.role]);
+  $('refLevel').innerHTML=levels.length
+    ? levels.map(r=>'<option value="'+r+'">'+LABELS[r]+' banana hai</option>').join('')
+    : '<option value="">Tum referral key nahi nikal sakte</option>';
+  if(me.role!=='user') loadRefList();
   try{
-    const snap = await db.collection('users').get();
-    allUsers = snap.docs.map(d=>Object.assign({uid:d.id}, d.data()));
-  }catch(e){
-    allUsers = [];
-    $('usersSub').textContent = 'Users nahi dikhe: '+e.message;
-  }
-  const list = visibleUsers();
-  $('usersSub').textContent = list.length + ' log tumhare control mein hain. Har naam ke side 3 dot ⋮ dabakar sab control karo.';
+    const snap=await db.collection('users').get();
+    allUsers=snap.docs.map(d=>Object.assign({uid:d.id},d.data()));
+  }catch(e){ allUsers=[]; }
   renderUsers();
-  renderDashboard();
+  renderRecent();
 }
-
 auth.onAuthStateChanged(user=>{
   if(user) loadPanel(user).catch(e=>msg('loginMsg','Error: '+e.message));
 });

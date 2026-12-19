@@ -123,12 +123,9 @@ async function signup(){
       const rSnap = await db.collection('referrals').doc(ref).get();
       if(!rSnap.exists)return msg('signupMsg','Referral code galat hai');
       if(rSnap.data().used)return msg('signupMsg','Ye referral key pehle use ho chuki hai, nayi mango');
-      const giver = rSnap.data().role; giverUid = rSnap.data().giverUid || rSnap.data().uid || '';
-      if(giver==='owner') role='superadmin';
-      else if(giver==='superadmin') role='admin';
-      else if(giver==='admin') role='reseller';
-      else if(giver==='reseller') role='user';
-      else return msg('signupMsg','Ye referral key sahi nahi hai');
+      giverUid = rSnap.data().giverUid || rSnap.data().uid || '';
+      role = rSnap.data().targetRole || '';
+      if(!role)return msg('signupMsg','Ye referral key purani hai, nayi mango');
     }
     const cred = await auth.createUserWithEmailAndPassword(emailOf(u),p);
     const code = (u.replace(/[^a-z0-9]/gi,'').slice(0,6).toUpperCase()||'GKX') + Math.random().toString(36).slice(2,6).toUpperCase();
