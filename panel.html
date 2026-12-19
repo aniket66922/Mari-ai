@@ -50,6 +50,10 @@ summary::-webkit-details-marker{display:none}
 #shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:25;display:none}
 #shade.open{display:block}
 .groupTitle{font-size:18px;margin:18px 0 10px}
+
+.blueKey{color:#6ea8ff;background:#0d1526;border:1px solid #1d3357;border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:15px;line-height:1.6;word-break:break-all}
+.blueKey b{letter-spacing:1px}
+.blueKey span{color:#9db9e8;font-size:13px}
 </style>
 </head>
 <body>
@@ -90,6 +94,13 @@ summary::-webkit-details-marker{display:none}
 </div>
 
 <div id="panelBox" class="hidden">
+  <div class="card" id="dashCard">
+    <h2 id="helloName">Hello 👋</h2>
+    <p class="sub" id="helloSub"></p>
+    <p class="note">🕐 Recent 10 Key</p>
+    <div id="recentKeys"></div>
+    <button onclick="goSection('refSection')">🎟️ Apni Referral Key Nikalo</button>
+  </div>
   <div class="card">
     <h2 id="welcome"></h2>
     <p class="note" id="myInfo"></p>
@@ -239,6 +250,22 @@ function renderUsers(){
   $('cReseller').textContent='('+all.filter(u=>u.role==='reseller').length+')';
   $('cUser').textContent='('+all.filter(u=>u.role==='user').length+')';
 }
+function maskKey(k){
+  if(!k) return '';
+  const parts=k.split('-');
+  return parts.map((x,i)=> i===0 ? x : x.slice(0,2)+'••').join('-');
+}
+function renderDashboard(){
+  $('helloName').textContent = 'Hello, ' + me.username + ' 👋';
+  $('helloSub').textContent = LABELS[me.role] + ' • GOALKINGX mein swagat hai';
+  const mine = me.key ? [{username:me.username, role:me.role, key:me.key, keyCreated:me.keyCreated, keyExpires:me.keyExpires}] : [];
+  const rows = mine.concat(visibleUsers().filter(u=>u.key))
+    .sort((a,b)=>((b.keyCreated&&b.keyCreated.seconds)||0)-((a.keyCreated&&a.keyCreated.seconds)||0))
+    .slice(0,10);
+  $('recentKeys').innerHTML = rows.length
+    ? rows.map(u=>'<div class="blueKey"><b>'+maskKey(u.key)+'</b><br><span>'+u.username+' • '+LABELS[u.role]+' • '+fmtDate(u.keyCreated)+'</span></div>').join('')
+    : '<p class="note">Abhi koi key nahi bani. Pehli key tum nikalo 👇</p>';
+}
 async function login(){
   const u=$('user').value.trim().toLowerCase(), p=$('pass').value;
   try{
@@ -362,6 +389,7 @@ async function loadPanel(user){
   $('myKeyInfo').textContent = me.key ? keyState(me)+' • Khatam: '+fmtDate(me.keyExpires) : 'Neeche din chun kar key banao';
   if(me.role==='user'){
     $('usersCard').classList.add('hidden');
+    renderDashboard();
     return;
   }
   $('usersCard').classList.remove('hidden');
@@ -375,6 +403,7 @@ async function loadPanel(user){
   const list = visibleUsers();
   $('usersSub').textContent = list.length + ' log tumhare control mein hain. Har naam ke side 3 dot ⋮ dabakar sab control karo.';
   renderUsers();
+  renderDashboard();
 }
 
 auth.onAuthStateChanged(user=>{
