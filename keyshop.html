@@ -406,8 +406,10 @@ async function resetMyKeyBox(){
   }catch(e){ msg('panelMsg','Reset failed: '+e.message); }
 }
 async function makeBotCode(){
+  if(me.botLinkCode){ $('botCode').textContent=me.botLinkCode; return; }
   const code='LINK-'+Math.random().toString(36).slice(2,8).toUpperCase();
   await db.collection('users').doc(myUid).update({botLinkCode:code});
+  me.botLinkCode=code;
   $('botCode').textContent=code;
 }
 function canControl(u){
