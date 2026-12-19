@@ -73,6 +73,11 @@ def send_video(chat_id, path, caption=""):
         return json.loads(r.read())
 
 def download_link(url):
+    if "instagram.com" in url:
+        try:
+            return instagram_download(url)
+        except Exception as e:
+            print("IG direct fail, yt-dlp try:", e)
     import tempfile, glob
     tmp = tempfile.mkdtemp()
     opts = {"outtmpl": tmp + "/%(id)s.%(ext)s", "format": "mp4[height<=720]/best[height<=720]/best",
@@ -84,6 +89,32 @@ def download_link(url):
         files = glob.glob(tmp + "/*")
         path = files[0] if files else None
     return path, (info.get("title") or "Video")[:80]
+
+
+def instagram_download(url):
+    import tempfile
+    m = re.search(r"instagram\.com/(?:reel|p|tv)/([A-Za-z0-9_-]+)", url)
+    if not m:
+        raise Exception("bad link")
+    code = m.group(1)
+    headers = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15"}
+    for page in [f"https://www.instagram.com/reel/{code}/embed/captioned/",
+                 f"https://www.instagram.com/p/{code}/embed/captioned/"]:
+        try:
+            req = urllib.request.Request(page, headers=headers)
+            html = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore")
+            vids = re.findall(r'"video_url":"([^"]+)"', html) + re.findall(r'<video[^>]+src="([^"]+)"', html)
+            if vids:
+                vurl = vids[0].replace("\\u0026", "&").replace("\\/", "/")
+                tmp = tempfile.mkdtemp()
+                path = tmp + "/video.mp4"
+                req2 = urllib.request.Request(vurl, headers=headers)
+                data = urllib.request.urlopen(req2, timeout=60).read()
+                open(path, "wb").write(data)
+                return path, "Instagram Reel"
+        except Exception as e:
+            print("IG fallback:", e)
+    raise Exception("instagram blocked")
 
 def search_song(query):
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query + " song")
