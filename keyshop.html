@@ -141,7 +141,7 @@ summary::-webkit-details-marker{display:none}
       <h2>✏️ Custom Key</h2>
       <p class="sub">Create a key of your choice.</p>
       <input id="customText" placeholder="Key name, e.g. ANIKET">
-      <input id="customDays" type="number" value="30" min="1" max="3650" placeholder="How many days">
+      <input id="customDays" type="number" inputmode="numeric" autocomplete="off" value="30" min="1" max="3650" placeholder="How many days">
       <div class="key" id="customKey">Your custom key will appear here</div>
       <p class="note" id="customInfo"></p>
       <button onclick="makeCustomKey()">✏️ Create Custom Key</button>
@@ -165,7 +165,7 @@ summary::-webkit-details-marker{display:none}
       <button class="danger" onclick="blockMyKey()">🚫 Block My Key</button>
       <button class="danger" onclick="banMyKey()">⛔ Ban My Key</button>
       <p class="note" style="margin-top:18px">🔄 Reset Key</p>
-      <input id="resetDays" type="number" value="30" min="1" max="3650" placeholder="New key days">
+      <input id="resetDays" type="number" inputmode="numeric" autocomplete="off" value="30" min="1" max="3650" placeholder="New key days">
       <div class="key" id="resetKeyBox">New key will appear here</div>
       <button onclick="resetMyKeyBox()">🔄 Reset Key</button>
       <button class="ghost" onclick="copyText(lastReset,'New key copied ✅')">Copy New Key</button>
@@ -295,7 +295,7 @@ async function makeReferral(){
       used:false,usedBy:'',usedByName:'',
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
-    me.balance=(me.role==='owner'?me.balance:myBalance()-1);
+    me.balance=(me.role==='owner'?(typeof me.balance==='number'?me.balance:50):myBalance()-1);
     await db.collection('users').doc(myUid).update({balance:me.balance});
     $('balanceAmt').textContent=balanceText();
     lastRef=code;
@@ -323,7 +323,7 @@ async function makeCustomKey(){
     if(myBalance()<d) return msg('customMsg','Balance kam hai. Chahiye '+d+', hai '+myBalance());
     const key='GKX-'+name+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
     const exp=new Date(Date.now()+d*864e5);
-    me.balance=(me.role==='owner'?me.balance:myBalance()-d);
+    me.balance=(me.role==='owner'?(typeof me.balance==='number'?me.balance:50):myBalance()-d);
     await db.collection('users').doc(myUid).update({
       balance:me.balance,
       key,keyDays:d,
@@ -342,7 +342,7 @@ async function makeMyKey(){
     if(myBalance()<days) return msg('panelMsg','Balance kam hai. Chahiye '+days+', hai '+myBalance());
     const exp=new Date(Date.now()+days*864e5);
     const key=genKey();
-    me.balance=(me.role==='owner'?me.balance:myBalance()-days);
+    me.balance=(me.role==='owner'?(typeof me.balance==='number'?me.balance:50):myBalance()-days);
     await db.collection('users').doc(myUid).update({
       balance:me.balance,
       key,keyDays:days,
@@ -391,7 +391,7 @@ async function resetMyKeyBox(){
     if(myBalance()<d) return msg('panelMsg','Balance kam hai. Chahiye '+d+', hai '+myBalance());
     const key=genKey();
     const exp=new Date(Date.now()+d*864e5);
-    me.balance=(me.role==='owner'?me.balance:myBalance()-d);
+    me.balance=(me.role==='owner'?(typeof me.balance==='number'?me.balance:50):myBalance()-d);
     await db.collection('users').doc(myUid).update({
       balance:me.balance,key,keyDays:d,keyBanned:false,
       keyCreated:firebase.firestore.FieldValue.serverTimestamp(),
