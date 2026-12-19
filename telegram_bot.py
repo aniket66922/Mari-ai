@@ -2,7 +2,7 @@ import os, json, time, urllib.request, urllib.parse, re, random, io, subprocess,
 try:
     import PIL
 except ImportError:
-    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow"])
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "Pillow", "qrcode[pil]"])
 try:
     import yt_dlp
     import yt_dlp_ejs  # YouTube ke JS challenge ke liye chahiye
