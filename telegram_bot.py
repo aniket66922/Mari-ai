@@ -167,7 +167,7 @@ while True:
                         call("sendMessage", {"chat_id": chat_id, "text": "Video bahut badi hai, chhoti video ka link bhejo."})
                 except Exception as e:
                     print("Download error:", e)
-                    call("sendMessage", {"chat_id": chat_id, "text": "Ye link download nahi ho paya. YouTube, Instagram ya Facebook ka link try karo."})
+                    call("sendMessage", {"chat_id": chat_id, "text": "Download nahi ho paya. Link sahi hai toh 1 minute baad phir bhejo."})
             elif low.startswith("/play"):
                 query = text[5:].replace("@GOALKING_BOT", "").strip()
                 if not query:
