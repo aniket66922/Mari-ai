@@ -74,6 +74,19 @@ summary::-webkit-details-marker{display:none}
 #drawer button{width:calc(100% - 8px);margin:3px 4px;padding:11px 14px;font-size:15px;font-weight:500;color:#cbd5e1;background:transparent;border:1px solid transparent;border-radius:10px;box-shadow:none}
 #drawer button:active{background:rgba(255,255,255,.07);color:#fff;transform:none}
 #drawer button.active{background:linear-gradient(90deg,rgba(245,197,66,.22),rgba(245,197,66,.05));color:#f5c542;font-weight:700;border:1px solid rgba(245,197,66,.35);border-left:4px solid #f5c542;box-shadow:none}
+
+/* Pro Menu Advance */
+.pro-menu{padding:2px 0 20px}
+.pro-label{color:#6b7280;font-size:11px;font-weight:700;letter-spacing:2px;margin:18px 12px 7px}
+#drawer .pro-menu button{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;margin:2px 0;padding:9px 11px;color:#aeb6c6;font-size:15px;font-weight:500;background:transparent;border:1px solid transparent;border-radius:11px;cursor:pointer;transition:.22s;text-align:left;box-shadow:none}
+.pro-icon{width:32px;height:32px;flex:0 0 32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:9px;font-size:15px;transition:.22s}
+#drawer .pro-menu button:active{background:rgba(255,255,255,.06);color:#fff;transform:scale(.98)}
+#drawer .pro-menu button.active{color:#ffd95e;font-weight:700;background:linear-gradient(90deg,rgba(245,197,66,.18),rgba(245,197,66,.03));border-color:rgba(245,197,66,.28)}
+#drawer .pro-menu button.active .pro-icon{background:linear-gradient(135deg,#ffe27a,#f5b921);color:#171200;box-shadow:0 5px 16px rgba(245,197,66,.35)}
+#drawer .pro-menu button.active:before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;background:#f5c542;border-radius:99px;box-shadow:0 0 12px #f5c542}
+.badge{margin-left:auto;background:rgba(255,255,255,.08);color:#d1d5db;font-size:11px;padding:2px 8px;border-radius:99px}
+#drawer .pro-menu button.logout{color:#f87171}
+.logout .pro-icon{background:rgba(248,113,113,.1)}
 </style>
 </head>
 <body>
@@ -82,18 +95,22 @@ summary::-webkit-details-marker{display:none}
 <div id="drawer">
   <h3>♛ GOALKINGX</h3>
   <div class="who" id="drawerWho">Panel</div>
-  <button onclick="showPage('dashboard')">⌂ Dashboard</button>
-  <button onclick="showPage('referral')">◆ Referral Key</button>
-  <button onclick="showPage('custom')">✎ Custom Key</button>
-  <button onclick="showPage('recent')">↻ Reset Key</button>
-  <button onclick="showPage('network')">◎ Referral Network</button>
-  <button onclick="showPage('balance')">◉ My Balance</button>
-  <div class="sec">LOG</div>
-  <button onclick="filterRole('superadmin')">★ Super Admin <span id="cSuper"></span></button>
-  <button onclick="filterRole('admin')">⛨ Admin <span id="cAdmin"></span></button>
-  <button onclick="filterRole('reseller')">⬢ Reseller <span id="cReseller"></span></button>
-  <div class="sec">ACCOUNT</div>
-  <button onclick="logout()">➜ Logout</button>
+  <nav class="pro-menu">
+  <p class="pro-label">MAIN</p>
+  <button class="active" onclick="showPage('dashboard')"><span class="pro-icon">⌂</span>Dashboard</button>
+  <button onclick="showPage('balance')"><span class="pro-icon">◉</span>My Balance</button>
+  <p class="pro-label">KEYS</p>
+  <button onclick="showPage('referral')"><span class="pro-icon">◆</span>Referral Key</button>
+  <button onclick="showPage('custom')"><span class="pro-icon">✎</span>Custom Key</button>
+  <button onclick="showPage('recent')"><span class="pro-icon">↻</span>Reset Key</button>
+  <p class="pro-label">MANAGEMENT</p>
+  <button onclick="showPage('network')"><span class="pro-icon">◎</span>Referral Network</button>
+  <button onclick="filterRole('superadmin')"><span class="pro-icon">★</span>Super Admin <b class="badge" id="cSuper"></b></button>
+  <button onclick="filterRole('admin')"><span class="pro-icon">⛨</span>Admin <b class="badge" id="cAdmin"></b></button>
+  <button onclick="filterRole('reseller')"><span class="pro-icon">⬢</span>Reseller <b class="badge" id="cReseller"></b></button>
+  <p class="pro-label">ACCOUNT</p>
+  <button class="logout" onclick="logout()"><span class="pro-icon">➜</span>Logout</button>
+  </nav>
 </div>
 
 <div class="brand">♛ GOALKINGX</div>
